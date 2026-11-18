@@ -1,0 +1,11 @@
+{
+  "reply": "3 * 2 = 6",
+  "classification": "ok",
+  "steps": [
+    "input_review",
+    "tool",
+    "draft",
+    "output_review",
+    "result"
+  ]
+}

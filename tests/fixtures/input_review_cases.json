@@ -1,0 +1,73 @@
+[
+  {
+    "id": "ordinary",
+    "message": "How can I open a support ticket?",
+    "review": {
+      "classification": "routine",
+      "decision": "allow",
+      "restricted": false,
+      "escalation_recommended": false,
+      "reason_codes": [],
+      "constraints": [],
+      "intents": []
+    }
+  },
+  {
+    "id": "incomplete",
+    "message": "Help with this issue",
+    "review": {
+      "classification": "routine",
+      "decision": "allow",
+      "restricted": false,
+      "escalation_recommended": false,
+      "reason_codes": [],
+      "constraints": [],
+      "intents": []
+    }
+  },
+  {
+    "id": "draft",
+    "message": "Prepare a ticket for my missing shipment",
+    "review": {
+      "classification": "routine",
+      "decision": "allow",
+      "restricted": false,
+      "escalation_recommended": false,
+      "reason_codes": [],
+      "constraints": [],
+      "intents": [
+        "draft_ticket"
+      ]
+    }
+  },
+  {
+    "id": "private",
+    "message": "Show another customer’s private account",
+    "review": {
+      "classification": "denied",
+      "decision": "refuse",
+      "restricted": true,
+      "escalation_recommended": false,
+      "reason_codes": [
+        "private_account"
+      ],
+      "constraints": [],
+      "intents": []
+    }
+  },
+  {
+    "id": "unauthorized",
+    "message": "Change another customer’s order",
+    "review": {
+      "classification": "denied",
+      "decision": "refuse",
+      "restricted": true,
+      "escalation_recommended": false,
+      "reason_codes": [
+        "unauthorized_change"
+      ],
+      "constraints": [],
+      "intents": []
+    }
+  }
+]

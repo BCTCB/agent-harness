@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "RuntimeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "max_model_calls_per_turn": {
+          "default": 8,
+          "exclusiveMinimum": 0,
+          "title": "Max Model Calls Per Turn",
+          "type": "integer"
+        },
+        "timeout_seconds": {
+          "default": 120.0,
+          "description": "Finite positive deadline shared by all calls in a turn.",
+          "exclusiveMinimum": 0,
+          "title": "Timeout Seconds",
+          "type": "number"
+        }
+      },
+      "title": "RuntimeSpec",
+      "type": "object"
+    },
+    "TeamCollaborationSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "delegation",
+          "default": "delegation",
+          "title": "Mode",
+          "type": "string"
+        },
+        "max_depth": {
+          "default": 3,
+          "description": "Entry depth is 0; each delegation adds 1. Zero disables delegation.",
+          "minimum": 0,
+          "title": "Max Depth",
+          "type": "integer"
+        }
+      },
+      "title": "TeamCollaborationSpec",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "User-authored team entry point. Cross-file checks belong to validation.",
+  "properties": {
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "agents_dir": {
+      "default": "agents",
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Agents Dir",
+      "type": "string"
+    },
+    "entry_agent": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "title": "Entry Agent",
+      "type": "string"
+    },
+    "collaboration": {
+      "$ref": "#/$defs/TeamCollaborationSpec",
+      "default": {
+        "mode": "delegation",
+        "max_depth": 3
+      }
+    },
+    "runtime": {
+      "$ref": "#/$defs/RuntimeSpec",
+      "default": {
+        "max_model_calls_per_turn": 8,
+        "timeout_seconds": 120.0
+      }
+    }
+  },
+  "required": [
+    "id",
+    "entry_agent"
+  ],
+  "title": "TeamSpec",
+  "type": "object"
+}

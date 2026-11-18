@@ -1,0 +1,117 @@
+{
+  "baseline_tests": 169,
+  "final_tests": 196,
+  "new_tests": [
+    "test_conversation_specs.DefinitionContractTests.test_character_and_call_budgets_require_positive_strict_integers",
+    "test_conversation_specs.DefinitionContractTests.test_contract_does_not_resolve_paths_or_references",
+    "test_conversation_specs.DefinitionContractTests.test_credentials_and_client_objects_are_not_definition_fields",
+    "test_conversation_specs.DefinitionContractTests.test_defaults_are_explicit_and_round_trip",
+    "test_conversation_specs.DefinitionContractTests.test_depth_allows_zero_but_rejects_negative_and_nonintegers",
+    "test_conversation_specs.DefinitionContractTests.test_history_supports_only_none_and_user_visible",
+    "test_conversation_specs.DefinitionContractTests.test_inline_and_file_definitions_parse_without_reading_files",
+    "test_conversation_specs.DefinitionContractTests.test_mutable_raw_defaults_are_not_shared",
+    "test_conversation_specs.DefinitionContractTests.test_nested_settings_must_be_objects",
+    "test_conversation_specs.DefinitionContractTests.test_only_delegation_mode_is_supported",
+    "test_conversation_specs.DefinitionContractTests.test_only_string_version_one_is_supported",
+    "test_conversation_specs.DefinitionContractTests.test_prompt_rejects_blank_content_without_rewriting_valid_text",
+    "test_conversation_specs.DefinitionContractTests.test_prompt_requires_exactly_one_non_null_closed_alternative",
+    "test_conversation_specs.DefinitionContractTests.test_recipients_are_a_unique_strict_array",
+    "test_conversation_specs.DefinitionContractTests.test_required_definition_fields_cannot_be_omitted",
+    "test_conversation_specs.DefinitionContractTests.test_role_ids_follow_one_rule_for_agents_teams_entry_and_recipients",
+    "test_conversation_specs.DefinitionContractTests.test_text_metadata_and_paths_are_strict_and_nonblank",
+    "test_conversation_specs.DefinitionContractTests.test_timeout_accepts_finite_positive_json_numbers",
+    "test_conversation_specs.DefinitionContractTests.test_unknown_fields_are_rejected_at_every_raw_object_boundary",
+    "test_conversation_specs.ResolvedBoundaryTests.test_resolved_requires_complete_prompt_hash_and_immutable_recipients",
+    "test_conversation_specs.ResolvedBoundaryTests.test_resolved_snapshot_is_deeply_immutable",
+    "test_conversation_specs.ResolvedBoundaryTests.test_semantic_snapshot_round_trips_without_local_source_or_file_reads",
+    "test_conversation_specs.SchemaExportTests.test_checked_in_schemas_are_exactly_generated_from_current_types",
+    "test_conversation_specs.SchemaExportTests.test_exporter_is_deterministic_and_check_never_rewrites_stale_files",
+    "test_conversation_specs.SchemaExportTests.test_schema_export_module_runs_outside_the_checkout",
+    "test_conversation_specs.SchemaExportTests.test_schema_exposes_all_defaults_and_numeric_boundaries",
+    "test_conversation_specs.SchemaExportTests.test_schema_expresses_closed_prompt_alternatives_and_unique_recipients"
+  ],
+  "original_files_changed": [
+    "README.md"
+  ],
+  "original_test_ids_preserved": true,
+  "python310_syntax": "passed",
+  "checks": [
+    {
+      "name": "related-tests",
+      "command": [
+        ".venv/bin/python",
+        "-I",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_conversation_specs.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": ".verification/step01-related-tests.log"
+    },
+    {
+      "name": "full-tests",
+      "command": [
+        ".venv/bin/python",
+        "-I",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-q"
+      ],
+      "exit_code": 0,
+      "log": ".verification/step01-full-tests.log"
+    },
+    {
+      "name": "minimal",
+      "command": [
+        ".venv/bin/python",
+        "-I",
+        "examples/minimal.py"
+      ],
+      "exit_code": 0,
+      "log": ".verification/step01-minimal.log"
+    },
+    {
+      "name": "offline-demo",
+      "command": [
+        ".venv/bin/python",
+        "-I",
+        "examples/offline_demo.py"
+      ],
+      "exit_code": 0,
+      "log": ".verification/step01-offline-demo.log"
+    },
+    {
+      "name": "schema-check",
+      "command": [
+        ".venv/bin/python",
+        "-I",
+        "-m",
+        "agent_harness.conversation.export_schemas",
+        "--output",
+        "schemas",
+        "--check"
+      ],
+      "exit_code": 0,
+      "log": ".verification/step01-schema-check.log"
+    },
+    {
+      "name": "dependencies",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "pip",
+        "check"
+      ],
+      "exit_code": 0,
+      "log": ".verification/step01-dependencies.log"
+    }
+  ]
+}

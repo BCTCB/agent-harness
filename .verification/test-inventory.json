@@ -1,0 +1,1038 @@
+{
+  "test_acceptance.py": [
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_installed_distribution_and_isolated_import_use_only_the_new_package",
+      "behavior": "Installed distribution and isolated import use only the new package.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_offline_demo_uses_one_generic_tool_type_and_delivers_only_the_reviewed_revision",
+      "behavior": "Offline demo uses one generic tool type and delivers only the reviewed revision.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_public_runtime_propagates_custom_answer_and_review_config_to_both_providers",
+      "behavior": "Public runtime propagates custom answer and review config to both providers.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_disabled_tools_cannot_even_run_parameter_validators",
+      "behavior": "Disabled tools cannot even run parameter validators.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_caller_intent_never_grants_registry_authorization",
+      "behavior": "Caller intent never grants registry authorization.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_cancellation_during_structured_output_review_retracts_and_cleans_the_turn",
+      "behavior": "Cancellation during structured output review retracts and cleans the turn.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_exhausted_structured_revision_never_delivers_either_proposal",
+      "behavior": "Exhausted structured revision never delivers either proposal.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_revision_can_use_only_the_unspent_portion_of_the_same_tool_budget",
+      "behavior": "Revision can use only the unspent portion of the same tool budget.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_concurrent_structured_turns_and_later_request_never_share_tool_evidence",
+      "behavior": "Concurrent structured turns and later request never share tool evidence.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_structured_source_path_must_exist_and_resolve_to_an_object",
+      "behavior": "Structured source path must exist and resolve to an object.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessAcceptanceTests",
+      "test": "test_streaming_structured_type_never_exposes_model_prose_or_tool_payload",
+      "behavior": "Streaming structured type never exposes model prose or tool payload.",
+      "source": "新增"
+    }
+  ],
+  "test_agent_observability.py": [
+    {
+      "class": "TraceTests",
+      "test": "test_deepseek_workflow_uses_existing_trace_hierarchy_and_correlation",
+      "behavior": "Deepseek workflow uses existing trace hierarchy and correlation.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TraceTests",
+      "test": "test_deepseek_cancelled_stream_keeps_partial_trace_and_closes_upstream",
+      "behavior": "Deepseek cancelled stream keeps partial trace and closes upstream.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TraceTests",
+      "test": "test_full_agent_trace_includes_tools_reviews_generations_and_revision",
+      "behavior": "Full agent trace includes tools reviews generations and revision.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TraceTests",
+      "test": "test_tool_result_failures_are_errors_even_without_an_exception",
+      "behavior": "Tool result failures are errors even without an exception.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TraceTests",
+      "test": "test_concurrent_tasks_keep_distinct_trace_and_session_context",
+      "behavior": "Concurrent tasks keep distinct trace and session context.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TraceTests",
+      "test": "test_stream_is_open_until_consumed_and_records_complete_output",
+      "behavior": "Stream is open until consumed and records complete output.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TraceTests",
+      "test": "test_cancelled_stream_ends_and_keeps_partial_output",
+      "behavior": "Cancelled stream ends and keeps partial output.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TraceTests",
+      "test": "test_decoder_failure_closes_stream_and_restores_parent_context",
+      "behavior": "Decoder failure closes stream and restores parent context.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TracingFailureTests",
+      "test": "test_missing_credentials_and_explicit_disable_do_not_initialize_sdk",
+      "behavior": "Missing credentials and explicit disable do not initialize sdk.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TracingFailureTests",
+      "test": "test_initialization_failure_is_logged_once_and_does_not_stop_work",
+      "behavior": "Initialization failure is logged once and does not stop work.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TracingFailureTests",
+      "test": "test_update_and_exit_failures_preserve_original_business_error",
+      "behavior": "Update and exit failures preserve original business error.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "TracingFailureTests",
+      "test": "test_start_failure_does_not_skip_business_work",
+      "behavior": "Start failure does not skip business work.",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_agents.py": [
+    {
+      "class": "AgentPipelineTests",
+      "test": "test_normal_answer_requires_input_and_output_approval",
+      "behavior": "Normal answer requires input and output approval.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AgentPipelineTests",
+      "test": "test_blocked_input_skips_dialogue_and_returns_fixed_reply",
+      "behavior": "调用方配置为拒绝的输入不生成、不执行工具，返回固定备用回复；升级标记由审核显式提供。",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AgentPipelineTests",
+      "test": "test_unsafe_output_is_never_published",
+      "behavior": "Unsafe output is never published.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AgentPipelineTests",
+      "test": "test_revision_keeps_constraints_and_never_downgrades_assessment",
+      "behavior": "Revision keeps constraints and never downgrades assessment.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AgentPipelineTests",
+      "test": "test_revision_is_bounded_and_falls_back",
+      "behavior": "Revision is bounded and falls back.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AgentPipelineTests",
+      "test": "test_input_refusal_skips_dialogue",
+      "behavior": "输入拒绝阻止生成；输入 clarify/revise 被配置边界测试拒绝，输出 clarify 仍由独立用例覆盖。",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AgentPipelineTests",
+      "test": "test_review_failure_propagates_without_publishing_draft",
+      "behavior": "Review failure propagates without publishing draft.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AgentPipelineTests",
+      "test": "test_review_schema_rejects_invalid_or_inconsistent_decisions",
+      "behavior": "无效 JSON、输入 revise、allow/restricted 或 refuse/restricted 不一致、额外持久化字段均被拒绝；分类语义由配置测试覆盖。",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "GeminiTransportTests",
+      "test": "test_blank_configuration_does_not_call_network",
+      "behavior": "Blank configuration does not call network.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "GeminiTransportTests",
+      "test": "test_system_instruction_and_structured_review_are_separate_from_user_data",
+      "behavior": "System instruction and structured review are separate from user data.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "GeminiTransportTests",
+      "test": "test_status_codes_and_timeouts_are_sanitized",
+      "behavior": "Status codes and timeouts are sanitized.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "GeminiTransportTests",
+      "test": "test_blocked_truncated_empty_or_malformed_responses_fail_closed",
+      "behavior": "Blocked truncated empty or malformed responses fail closed.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "PublicRuntimeTests",
+      "test": "test_public_runtime_completes_reviews_and_closes_provider",
+      "behavior": "Public runtime completes reviews and closes provider.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "PublicRuntimeTests",
+      "test": "test_public_runtime_rejects_missing_configuration_before_provider_call",
+      "behavior": "Public runtime rejects missing configuration before provider call.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "PublicRuntimeTests",
+      "test": "test_complete_workflow_deadline_cancels_provider_and_reports_unavailable",
+      "behavior": "Complete workflow deadline cancels provider and reports unavailable.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "PublicRuntimeTests",
+      "test": "test_installed_package_imports_without_backend_or_framework_dependencies",
+      "behavior": "Installed package imports without backend or framework dependencies.",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_answer_types.py": [
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_structured_payload_is_reviewed_before_delivery_and_never_previewed",
+      "behavior": "Structured payload is reviewed before delivery and never previewed.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_rejected_structured_payload_is_omitted_and_preview_is_retracted",
+      "behavior": "Rejected structured payload is omitted and preview is retracted.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_structured_revision_requires_a_fresh_tool_result_and_uses_remaining_budget",
+      "behavior": "Structured revision requires a fresh tool result and uses remaining budget.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_failed_or_absent_tool_results_cannot_be_delivered_as_structure",
+      "behavior": "Failed or absent tool results cannot be delivered as structure.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_disabled_tools_are_hidden_and_forged_calls_never_execute",
+      "behavior": "Disabled tools are hidden and forged calls never execute.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_intent_gates_are_caller_defined_and_do_not_override_registry_permissions",
+      "behavior": "Intent gates are caller defined and do not override registry permissions.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_custom_preview_policy_applies_to_streaming_and_nonstreaming_paths",
+      "behavior": "Custom preview policy applies to streaming and nonstreaming paths.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_processed_preview_never_emits_model_prose_and_missing_processor_fails",
+      "behavior": "Processed preview never emits model prose and missing processor fails.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_unknown_answer_kind_fails_in_parser_and_stream_decoder",
+      "behavior": "Unknown answer kind fails in parser and stream decoder.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_schema_and_decoder_share_the_same_custom_answer_vocabulary",
+      "behavior": "Schema and decoder share the same custom answer vocabulary.",
+      "source": "新增"
+    },
+    {
+      "class": "AnswerTypeTests",
+      "test": "test_invalid_rendering_policy_and_mismatched_agent_config_are_rejected",
+      "behavior": "Invalid rendering policy and mismatched agent config are rejected.",
+      "source": "新增"
+    }
+  ],
+  "test_deepseek.py": [
+    {
+      "class": "ProviderSelectionTests",
+      "test": "test_default_and_blank_provider_keep_existing_gemini_behavior",
+      "behavior": "Default and blank provider keep existing gemini behavior.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ProviderSelectionTests",
+      "test": "test_deepseek_configuration_is_independent_of_inactive_gemini",
+      "behavior": "Deepseek configuration is independent of inactive gemini.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ProviderSelectionTests",
+      "test": "test_unknown_provider_fails_and_explicit_settings_override_environment",
+      "behavior": "Unknown provider fails and explicit settings override environment.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ProviderSelectionTests",
+      "test": "test_missing_selected_configuration_fails_before_network",
+      "behavior": "Missing selected configuration fails before network.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekTransportTests",
+      "test": "test_request_keeps_instructions_separate_and_uses_json_mode",
+      "behavior": "Request keeps instructions separate and uses json mode.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekTransportTests",
+      "test": "test_plain_text_generation_does_not_enable_json_mode",
+      "behavior": "Plain text generation does not enable json mode.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekTransportTests",
+      "test": "test_status_and_network_failures_are_sanitized",
+      "behavior": "Status and network failures are sanitized.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekTransportTests",
+      "test": "test_empty_truncated_blocked_or_malformed_responses_fail_closed",
+      "behavior": "Empty truncated blocked or malformed responses fail closed.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekTransportTests",
+      "test": "test_json_mode_rejects_invalid_objects_and_ambiguous_values",
+      "behavior": "Json mode rejects invalid objects and ambiguous values.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekTransportTests",
+      "test": "test_stream_supports_unicode_keepalives_usage_and_private_reasoning",
+      "behavior": "Stream supports unicode keepalives usage and private reasoning.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekTransportTests",
+      "test": "test_incomplete_malformed_or_failed_streams_never_complete",
+      "behavior": "Incomplete malformed or failed streams never complete.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekTransportTests",
+      "test": "test_cancellation_and_early_close_release_upstream",
+      "behavior": "Cancellation and early close release upstream.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekWorkflowTests",
+      "test": "test_runtime_executes_generic_lookup_tools_then_reviews_and_revises",
+      "behavior": "通用账户/工单/手册查询工具在 DeepSeek 普通与流式路径均被执行；输出两次审核，修订不重复已完成的读取。",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DeepSeekWorkflowTests",
+      "test": "test_input_refusal_and_invalid_review_never_generate_a_draft",
+      "behavior": "Input refusal and invalid review never generate a draft.",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_draft_stream.py": [
+    {
+      "class": "AnswerDecoderTests",
+      "test": "test_every_possible_split_preserves_unicode_escapes_and_newlines",
+      "behavior": "Every possible split preserves unicode escapes and newlines.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AnswerDecoderTests",
+      "test": "test_answer_first_waits_until_final_routing_metadata_is_known",
+      "behavior": "Answer first waits until final routing metadata is known.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AnswerDecoderTests",
+      "test": "test_tool_arguments_and_records_model_prose_are_never_emitted",
+      "behavior": "Tool arguments and records model prose are never emitted.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "AnswerDecoderTests",
+      "test": "test_invalid_unicode_duplicate_keys_and_excessive_output_fail",
+      "behavior": "Invalid unicode duplicate keys and excessive output fail.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ProviderStreamTests",
+      "test": "test_chunks_arrive_separately_and_thought_parts_stay_private",
+      "behavior": "Chunks arrive separately and thought parts stay private.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ProviderStreamTests",
+      "test": "test_truncation_malformed_and_provider_block_never_complete",
+      "behavior": "Truncation malformed and provider block never complete.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DraftLifecycleTests",
+      "test": "test_provider_stream_can_execute_tools_without_exposing_their_transport",
+      "behavior": "Provider stream can execute tools without exposing their transport.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DraftLifecycleTests",
+      "test": "test_live_prefix_precedes_provider_completion_and_output_review",
+      "behavior": "Live prefix precedes provider completion and output review.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DraftLifecycleTests",
+      "test": "test_revision_retracts_previous_draft_then_final_rejection_uses_fixed_reply",
+      "behavior": "Revision retracts previous draft then final rejection uses fixed reply.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DraftLifecycleTests",
+      "test": "test_formatting_replaces_preview_before_review_and_errors_retract_it",
+      "behavior": "Formatting replaces preview before review and errors retract it.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "DraftLifecycleTests",
+      "test": "test_cancellation_retracts_and_parallel_turns_do_not_share_drafts",
+      "behavior": "Cancellation retracts and parallel turns do not share drafts.",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_harness_config.py": [
+    {
+      "class": "HarnessConfigurationTests",
+      "test": "test_prompts_classifications_and_intents_are_caller_owned",
+      "behavior": "Prompts classifications and intents are caller owned.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessConfigurationTests",
+      "test": "test_unknown_classification_intent_and_forbidden_allow_fail_closed",
+      "behavior": "Unknown classification intent and forbidden allow fail closed.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessConfigurationTests",
+      "test": "test_mock_fixture_routes_preserve_custom_policy_and_fixed_refusals",
+      "behavior": "Mock fixture routes preserve custom policy and fixed refusals.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessConfigurationTests",
+      "test": "test_revision_aggregates_caller_order_codes_and_explicit_escalation",
+      "behavior": "Revision aggregates caller order codes and explicit escalation.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessConfigurationTests",
+      "test": "test_all_fallbacks_are_fixed_caller_text_and_never_unreviewed_drafts",
+      "behavior": "All fallbacks are fixed caller text and never unreviewed drafts.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessConfigurationTests",
+      "test": "test_injected_reviewer_cannot_bypass_policy_validation",
+      "behavior": "Injected reviewer cannot bypass policy validation.",
+      "source": "新增"
+    },
+    {
+      "class": "HarnessConfigurationTests",
+      "test": "test_invalid_policy_vocabulary_and_blank_configuration_are_rejected",
+      "behavior": "Invalid policy vocabulary and blank configuration are rejected.",
+      "source": "新增"
+    }
+  ],
+  "test_input_review.py": [
+    {
+      "class": "InputReviewTests",
+      "test": "test_input_and_output_have_separate_provider_contracts",
+      "behavior": "Input and output have separate provider contracts.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "InputReviewTests",
+      "test": "test_input_cannot_stop_for_soft_clarification_or_unsupported_facts",
+      "behavior": "Input cannot stop for soft clarification or unsupported facts.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "InputReviewTests",
+      "test": "test_caller_blocked_input_still_stops_before_dialogue",
+      "behavior": "模拟模型的调用方拒绝类别与显式升级标记仍阻断 dialogue。",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "InputReviewTests",
+      "test": "test_allowed_input_constraints_reach_dialogue_but_unsafe_output_is_blocked",
+      "behavior": "Allowed input constraints reach dialogue but unsafe output is blocked.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "InputReviewTests",
+      "test": "test_output_still_accepts_clarification_when_an_answer_needs_it",
+      "behavior": "Output still accepts clarification when an answer needs it.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "InputReviewTests",
+      "test": "test_exhausted_revision_uses_generic_information_fallback",
+      "behavior": "两次输出均要求修订时停止，返回固定的可靠信息不足文本，不交付未审核草稿。",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_progress.py": [
+    {
+      "class": "ProgressTests",
+      "test": "test_revision_events_are_reported_without_draft_or_feedback_data",
+      "behavior": "Revision events are reported without draft or feedback data.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ProgressTests",
+      "test": "test_concurrent_callbacks_are_never_shared",
+      "behavior": "Concurrent callbacks are never shared.",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_react.py": [
+    {
+      "class": "ReActTests",
+      "test": "test_final_answer_needs_no_tools",
+      "behavior": "Final answer needs no tools.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_records_hint_on_tool_step_does_not_select_the_final_reply_mode",
+      "behavior": "Records hint on tool step does not select the final reply mode.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_records_hint_on_tool_step_does_not_bypass_tool_authorization",
+      "behavior": "Records hint on tool step does not bypass tool authorization.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_records_final_can_leave_prose_to_the_host_renderer",
+      "behavior": "Records final can leave prose to the host renderer.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_multiple_calls_feed_results_then_allow_dependent_step",
+      "behavior": "Multiple calls feed results then allow dependent step.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_invalid_arguments_return_observation_and_can_be_corrected",
+      "behavior": "Invalid arguments return observation and can be corrected.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_unknown_and_forbidden_tools_cannot_execute_or_leak_metadata",
+      "behavior": "Unknown and forbidden tools cannot execute or leak metadata.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_handler_and_result_errors_are_fed_back_without_exception_details",
+      "behavior": "Handler and result errors are fed back without exception details.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_exact_budget_still_permits_final_answer",
+      "behavior": "Exact budget still permits final answer.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_oversized_batch_is_rejected_before_any_execution",
+      "behavior": "Oversized batch is rejected before any execution.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_repeated_failures_terminate_at_budget",
+      "behavior": "Repeated failures terminate at budget.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_zero_budget_disables_calls",
+      "behavior": "Zero budget disables calls.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_malformed_decisions_fail_closed_before_execution",
+      "behavior": "Malformed decisions fail closed before execution.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_provider_failure_propagates_without_tool_execution",
+      "behavior": "Provider failure propagates without tool execution.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_overall_timeout_cancels_stalled_model",
+      "behavior": "Overall timeout cancels stalled model.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_late_provider_response_cannot_publish_or_start_tools",
+      "behavior": "Late provider response cannot publish or start tools.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_tool_timeout_cancels_async_handler_and_stops_loop",
+      "behavior": "Tool timeout cancels async handler and stops loop.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_sync_handler_cannot_block_timeout_or_trigger_retry",
+      "behavior": "Sync handler cannot block timeout or trigger retry.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_external_cancellation_propagates_to_handler",
+      "behavior": "External cancellation propagates to handler.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActTests",
+      "test": "test_invalid_limits_are_rejected",
+      "behavior": "Invalid limits are rejected.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_null_records_prose_is_rendered_from_tools_before_review",
+      "behavior": "Null records prose is rendered from tools before review.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_null_records_prose_requires_a_nonempty_host_rendered_reply",
+      "behavior": "Null records prose requires a nonempty host rendered reply.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_host_rendered_records_still_require_output_review_approval",
+      "behavior": "Host rendered records still require output review approval.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_tool_based_draft_must_be_approved_before_publication",
+      "behavior": "Tool based draft must be approved before publication.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_input_refusal_never_calls_model_or_tools",
+      "behavior": "Input refusal never calls model or tools.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_revisions_share_budget_observations_and_reset_on_next_turn",
+      "behavior": "Revisions share budget observations and reset on next turn.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_revision_cannot_reset_exhausted_budget",
+      "behavior": "Revision cannot reset exhausted budget.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_revision_cannot_reset_expired_deadline",
+      "behavior": "Revision cannot reset expired deadline.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_concurrent_turns_keep_budgets_and_observations_separate",
+      "behavior": "Concurrent turns keep budgets and observations separate.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ReActPipelineTests",
+      "test": "test_public_runtime_uses_registry_and_structured_provider_requests",
+      "behavior": "Public runtime uses registry and structured provider requests.",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_react_schema.py": [
+    {
+      "class": "SchemaContractTests",
+      "test": "test_empty_catalogue_and_exhausted_budget_have_no_tool_argument_schema",
+      "behavior": "Empty catalogue and exhausted budget have no tool argument schema.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaContractTests",
+      "test": "test_parameters_keep_aliases_constraints_and_required_fields",
+      "behavior": "Parameters keep aliases constraints and required fields.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaContractTests",
+      "test": "test_two_tools_with_same_nested_model_name_do_not_share_references",
+      "behavior": "Two tools with same nested model name do not share references.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaContractTests",
+      "test": "test_recursive_model_references_are_namespaced_consistently",
+      "behavior": "Recursive model references are namespaced consistently.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaContractTests",
+      "test": "test_tool_names_cannot_collide_with_nested_model_names",
+      "behavior": "Tool names cannot collide with nested model names.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaContractTests",
+      "test": "test_zero_parameter_tool_uses_an_explicit_empty_object",
+      "behavior": "Zero parameter tool uses an explicit empty object.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaContractTests",
+      "test": "test_open_objects_in_nested_parameters_use_string_transport",
+      "behavior": "Open objects in nested parameters use string transport.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaExecutionTests",
+      "test": "test_runtime_sends_only_authorized_tool_variants",
+      "behavior": "Runtime sends only authorized tool variants.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaExecutionTests",
+      "test": "test_no_tool_runtime_and_exhausted_budget_use_final_only_schema",
+      "behavior": "No tool runtime and exhausted budget use final only schema.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaExecutionTests",
+      "test": "test_free_form_json_string_is_decoded_and_strictly_validated",
+      "behavior": "Free form json string is decoded and strictly validated.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaExecutionTests",
+      "test": "test_malformed_encoded_arguments_never_reach_handlers",
+      "behavior": "Malformed encoded arguments never reach handlers.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "SchemaExecutionTests",
+      "test": "test_encoding_closed_arguments_keeps_tool_validation",
+      "behavior": "Encoding closed arguments keeps tool validation.",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_tool_evidence.py": [
+    {
+      "class": "ToolEvidenceTests",
+      "test": "test_output_review_and_processor_receive_real_results_only",
+      "behavior": "Output review and processor receive real results only.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolEvidenceTests",
+      "test": "test_review_mutation_does_not_change_evidence_used_for_revision",
+      "behavior": "Review mutation does not change evidence used for revision.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolEvidenceTests",
+      "test": "test_failed_calls_are_visible_as_errors_not_facts",
+      "behavior": "Failed calls are visible as errors not facts.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolEvidenceTests",
+      "test": "test_concurrent_requests_and_later_turn_have_independent_evidence",
+      "behavior": "Concurrent requests and later turn have independent evidence.",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_tool_registry.py": [
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_lookup_resolves_authorized_tool_and_dispatch_preserves_typed_result",
+      "behavior": "Lookup resolves authorized tool and dispatch preserves typed result.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_async_handler_is_awaited_once",
+      "behavior": "Async handler is awaited once.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_unknown_tools_and_invalid_names_return_standard_failure",
+      "behavior": "Unknown tools and invalid names return standard failure.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_unauthorized_agents_cannot_lookup_or_execute",
+      "behavior": "Unauthorized agents cannot lookup or execute.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_omitted_or_empty_permissions_deny_every_agent",
+      "behavior": "Omitted or empty permissions deny every agent.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_authorization_precedes_parameter_validation",
+      "behavior": "Authorization precedes parameter validation.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_invalid_arguments_never_reach_registered_handler",
+      "behavior": "Invalid arguments never reach registered handler.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_output_validation_and_execution_errors_keep_tool_contract",
+      "behavior": "Output validation and execution errors keep tool contract.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_duplicate_registration_preserves_original_handler_and_permissions",
+      "behavior": "Duplicate registration preserves original handler and permissions.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_permissions_are_copied_from_mutable_host_configuration",
+      "behavior": "Permissions are copied from mutable host configuration.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_bound_agent_identity_cannot_be_overridden_by_arguments",
+      "behavior": "Bound agent identity cannot be overridden by arguments.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_bound_agent_dispatches_through_live_registry",
+      "behavior": "Bound agent dispatches through live registry.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolRegistryTests",
+      "test": "test_cancellation_reaches_async_handler",
+      "behavior": "Cancellation reaches async handler.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "RegistryConfigurationTests",
+      "test": "test_definitions_are_filtered_sorted_and_isolated",
+      "behavior": "Definitions are filtered sorted and isolated.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "RegistryConfigurationTests",
+      "test": "test_invalid_permissions_are_rejected_without_partial_registration",
+      "behavior": "Invalid permissions are rejected without partial registration.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "RegistryConfigurationTests",
+      "test": "test_non_tool_objects_and_invalid_bound_identities_are_rejected",
+      "behavior": "Non tool objects and invalid bound identities are rejected.",
+      "source": "基线保留/通用化"
+    }
+  ],
+  "test_tools.py": [
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_sync_handler_receives_typed_parameters_and_returns_validated_data",
+      "behavior": "Sync handler receives typed parameters and returns validated data.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_async_handler_is_awaited_once",
+      "behavior": "Async handler is awaited once.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_invalid_arguments_never_reach_handler",
+      "behavior": "Invalid arguments never reach handler.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_nested_constraints_preserve_valid_input_and_do_not_mutate_payload",
+      "behavior": "Nested constraints preserve valid input and do not mutate payload.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_invalid_defaults_are_checked_before_execution",
+      "behavior": "Invalid defaults are checked before execution.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_invalid_outputs_are_not_published",
+      "behavior": "Invalid outputs are not published.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_nested_constructed_output_is_revalidated",
+      "behavior": "Nested constructed output is revalidated.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_execution_exceptions_use_the_same_safe_failure_format",
+      "behavior": "Execution exceptions use the same safe failure format.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_custom_validator_messages_do_not_leak_input",
+      "behavior": "Custom validator messages do not leak input.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_invalid_custom_serialization_is_rejected",
+      "behavior": "Invalid custom serialization is rejected.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_json_dates_uuids_and_aliases_match_advertised_schema",
+      "behavior": "Json dates uuids and aliases match advertised schema.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolExecutionTests",
+      "test": "test_cancellation_propagates_to_handler",
+      "behavior": "Cancellation propagates to handler.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolContractTests",
+      "test": "test_definition_exports_constraints_and_fresh_schemas",
+      "behavior": "Definition exports constraints and fresh schemas.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolContractTests",
+      "test": "test_incomplete_or_invalid_metadata_is_rejected",
+      "behavior": "Incomplete or invalid metadata is rejected.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolContractTests",
+      "test": "test_loose_nested_models_and_weakened_settings_are_rejected",
+      "behavior": "Loose nested models and weakened settings are rejected.",
+      "source": "基线保留/通用化"
+    },
+    {
+      "class": "ToolContractTests",
+      "test": "test_result_envelope_rejects_inconsistent_success_and_failure",
+      "behavior": "Result envelope rejects inconsistent success and failure.",
+      "source": "基线保留/通用化"
+    }
+  ]
+}

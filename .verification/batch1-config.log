@@ -1,0 +1,19 @@
+======================================================================
+ERROR: test_mock_fixture_routes_preserve_custom_policy_and_fixed_refusals (test_harness_config.HarnessConfigurationTests.test_mock_fixture_routes_preserve_custom_policy_and_fixed_refusals)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/asyncio/base_events.py", line 720, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/Users/wenxiaozhu/Desktop/实习项目/agent-harness/tests/test_harness_config.py", line 66, in test_mock_fixture_routes_preserve_custom_policy_and_fixed_refusals
+    model.generate.return_value = json.dumps(case["review"])
+                                             ~~~~^^^^^^^^^^
+KeyError: 'review'
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.015s
+
+FAILED (errors=1)

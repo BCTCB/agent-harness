@@ -1,0 +1,67 @@
+{
+  "project": "/Users/wenxiaozhu/Desktop/实习项目/agent-harness",
+  "python_executable": "/Users/wenxiaozhu/Desktop/实习项目/agent-harness/.venv/bin/python",
+  "python_version": "3.13.1",
+  "distribution": "agent-harness",
+  "import_path": "/Users/wenxiaozhu/Desktop/实习项目/agent-harness/src/agent_harness/__init__.py",
+  "editable_install": {
+    "dir_info": {
+      "editable": true
+    },
+    "url": "file:///Users/wenxiaozhu/Desktop/%E5%AE%9E%E4%B9%A0%E9%A1%B9%E7%9B%AE/agent-harness"
+  },
+  "batches": [
+    {
+      "batch": 1,
+      "related_passed": 29,
+      "full_passed": 146,
+      "full_seconds": 0.726
+    },
+    {
+      "batch": 2,
+      "related_passed": 107,
+      "full_passed": 157,
+      "full_seconds": 0.808
+    },
+    {
+      "batch": 3,
+      "related_passed": 96,
+      "full_passed": 168,
+      "full_seconds": 1.147
+    }
+  ],
+  "baseline_tests_retained": 139,
+  "new_tests": 29,
+  "reference_files_checked": 33,
+  "reference_unchanged": true,
+  "dependency_check": "passed",
+  "offline_demo": "passed",
+  "test_command": "python -m unittest discover -s tests -q",
+  "modified_modules": [
+    "__init__.py",
+    "answer_stream.py",
+    "dialogue.py",
+    "models.py",
+    "pipeline.py",
+    "react.py",
+    "react_schema.py",
+    "reviewer.py",
+    "runtime.py"
+  ],
+  "new_modules": [
+    "answers.py",
+    "config.py"
+  ],
+  "moved_without_content_changes": [
+    "deepseek.py",
+    "draft_stream.py",
+    "errors.py",
+    "gemini.py",
+    "llm.py",
+    "observability.py",
+    "progress.py",
+    "providers.py",
+    "tool_registry.py",
+    "tools.py"
+  ]
+}

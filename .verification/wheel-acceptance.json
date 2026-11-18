@@ -1,0 +1,53 @@
+{
+  "source": "/Users/wenxiaozhu/Desktop/实习项目/agent-harness",
+  "acceptance": "/private/tmp/agent-harness-wheel-acceptance.XveM67",
+  "wheel": "/Users/wenxiaozhu/Desktop/实习项目/agent-harness/dist/agent_harness-0.1.0-py3-none-any.whl",
+  "source_archive": "/Users/wenxiaozhu/Desktop/实习项目/agent-harness/dist/agent_harness-0.1.0.tar.gz",
+  "wheel_sha256": "175f5ef6b947b358c9cd7ebc219ec59539b599438e7a20180193e61a86e73f9e",
+  "wheel_python_modules": 21,
+  "source_archive_sha256": "d17ca9d107db2faebfc499e5858f7691fa017fffa1afc4c7b61a6493f5dbc9cf",
+  "tests_files_copied": 16,
+  "examples_files_copied": 2,
+  "python_executable": "/private/tmp/agent-harness-wheel-acceptance.XveM67/.venv/bin/python",
+  "python_version": "3.13.1",
+  "import_path": "/private/tmp/agent-harness-wheel-acceptance.XveM67/.venv/lib/python3.13/site-packages/agent_harness/__init__.py",
+  "editable": false,
+  "installed_modules_match_wheel": 21,
+  "sys_path": [
+    "/Library/Frameworks/Python.framework/Versions/3.13/lib/python313.zip",
+    "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13",
+    "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/lib-dynload",
+    "/private/tmp/agent-harness-wheel-acceptance.XveM67/.venv/lib/python3.13/site-packages"
+  ],
+  "direct_url": {
+    "archive_info": {
+      "hash": "sha256=175f5ef6b947b358c9cd7ebc219ec59539b599438e7a20180193e61a86e73f9e",
+      "hashes": {
+        "sha256": "175f5ef6b947b358c9cd7ebc219ec59539b599438e7a20180193e61a86e73f9e"
+      }
+    },
+    "url": "file:///private/tmp/agent-harness-wheel-acceptance.XveM67/agent_harness-0.1.0-py3-none-any.whl"
+  },
+  "test_command": "python -I -m unittest discover -s tests -q",
+  "test_count": 169,
+  "test_seconds": 1.263,
+  "test_result": "OK",
+  "test_cwd": "/private/tmp/agent-harness-wheel-acceptance.XveM67/run",
+  "install_command": "/private/tmp/agent-harness-wheel-acceptance.XveM67/.venv/bin/python -m pip install /private/tmp/agent-harness-wheel-acceptance.XveM67/agent_harness-0.1.0-py3-none-any.whl",
+  "example_command": "LANGFUSE_TRACING_ENABLED=false /private/tmp/agent-harness-wheel-acceptance.XveM67/.venv/bin/python -I examples/minimal.py",
+  "example_output": {
+    "reply": "3 * 2 = 6",
+    "classification": "ok",
+    "steps": [
+      "input_review",
+      "tool",
+      "draft",
+      "output_review",
+      "result"
+    ]
+  },
+  "pip_check": "No broken requirements found.",
+  "readme_example_matches_file": true,
+  "tests_copied_match_source": true,
+  "source_package_copied": false
+}

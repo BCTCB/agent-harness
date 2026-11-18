@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-harness"
+version = "0.1.0"
+readme = "README.md"
+description = "Configurable generation, tool execution and independent review for business agents"
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.28,<1", "pydantic>=2.7,<3", "langfuse==4.18.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

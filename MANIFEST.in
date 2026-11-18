@@ -1,0 +1,6 @@
+include README.md TEST_REPORT.md
+recursive-include examples *.py
+recursive-include tests *.py *.json
+global-exclude *.py[cod]
+prune tests/__pycache__
+prune examples/__pycache__

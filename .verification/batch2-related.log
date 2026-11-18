@@ -1,0 +1,40 @@
+python -m unittest discover -s tests -p test_answer_types.py -q
+----------------------------------------------------------------------
+Ran 11 tests in 0.048s
+
+OK
+python -m unittest discover -s tests -p test_react.py -q
+----------------------------------------------------------------------
+Ran 30 tests in 0.256s
+
+OK
+python -m unittest discover -s tests -p test_react_schema.py -q
+----------------------------------------------------------------------
+Ran 12 tests in 0.026s
+
+OK
+python -m unittest discover -s tests -p test_draft_stream.py -q
+----------------------------------------------------------------------
+Ran 11 tests in 0.027s
+
+OK
+python -m unittest discover -s tests -p test_tool_evidence.py -q
+----------------------------------------------------------------------
+Ran 4 tests in 0.016s
+
+OK
+python -m unittest discover -s tests -p test_tools.py -q
+----------------------------------------------------------------------
+Ran 16 tests in 0.034s
+
+OK
+python -m unittest discover -s tests -p test_tool_registry.py -q
+----------------------------------------------------------------------
+Ran 16 tests in 0.027s
+
+OK
+python -m unittest discover -s tests -p test_harness_config.py -q
+----------------------------------------------------------------------
+Ran 7 tests in 0.015s
+
+OK

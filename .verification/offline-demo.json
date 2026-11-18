@@ -1,0 +1,49 @@
+{
+  "reply": "Please review this unsaved note.",
+  "answer_kind": "note_proposal",
+  "structured_draft": {
+    "title": "Shipment follow-up",
+    "text": "Ask the shipping team to confirm the delivery date."
+  },
+  "safety": {
+    "classification": "needs_review",
+    "restricted": false,
+    "user_message": null,
+    "escalation_recommended": false
+  },
+  "reason_codes": [
+    "specific_title_required"
+  ],
+  "tool_calls": 2,
+  "output_reviews": 2,
+  "generation_budgets": [
+    2,
+    1,
+    1,
+    0
+  ],
+  "reviewed_notes": [
+    {
+      "title": "Note",
+      "text": "Ask the shipping team to confirm the delivery date."
+    },
+    {
+      "title": "Shipment follow-up",
+      "text": "Ask the shipping team to confirm the delivery date."
+    }
+  ],
+  "draft_events": [
+    {
+      "type": "draft_start",
+      "draftId": 1
+    },
+    {
+      "type": "draft_reset",
+      "draftId": 1
+    },
+    {
+      "type": "draft_start",
+      "draftId": 2
+    }
+  ]
+}

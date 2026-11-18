@@ -1,0 +1,45 @@
+Obtaining file:///Users/wenxiaozhu/Desktop/%E5%AE%9E%E4%B9%A0%E9%A1%B9%E7%9B%AE/agent-harness
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: httpx<1,>=0.28 in ./.venv/lib/python3.13/site-packages (from agent-harness==0.1.0) (0.28.1)
+Requirement already satisfied: pydantic<3,>=2.7 in ./.venv/lib/python3.13/site-packages (from agent-harness==0.1.0) (2.14.3)
+Requirement already satisfied: langfuse==4.18.0 in ./.venv/lib/python3.13/site-packages (from agent-harness==0.1.0) (4.18.0)
+Requirement already satisfied: backoff>=1.10.0 in ./.venv/lib/python3.13/site-packages (from langfuse==4.18.0->agent-harness==0.1.0) (2.2.1)
+Requirement already satisfied: wrapt<3,>=1.14 in ./.venv/lib/python3.13/site-packages (from langfuse==4.18.0->agent-harness==0.1.0) (2.5.2)
+Requirement already satisfied: packaging<27.0,>=23.2 in ./.venv/lib/python3.13/site-packages (from langfuse==4.18.0->agent-harness==0.1.0) (26.3)
+Requirement already satisfied: opentelemetry-api<2,>=1.45.0 in ./.venv/lib/python3.13/site-packages (from langfuse==4.18.0->agent-harness==0.1.0) (1.45.2)
+Requirement already satisfied: opentelemetry-sdk<2,>=1.45.0 in ./.venv/lib/python3.13/site-packages (from langfuse==4.18.0->agent-harness==0.1.0) (1.45.2)
+Requirement already satisfied: opentelemetry-exporter-otlp-proto-http<2,>=1.45.0 in ./.venv/lib/python3.13/site-packages (from langfuse==4.18.0->agent-harness==0.1.0) (1.45.2)
+Requirement already satisfied: typing-extensions<5,>=4.12.2 in ./.venv/lib/python3.13/site-packages (from langfuse==4.18.0->agent-harness==0.1.0) (4.16.0)
+Requirement already satisfied: anyio in ./.venv/lib/python3.13/site-packages (from httpx<1,>=0.28->agent-harness==0.1.0) (4.16.0)
+Requirement already satisfied: certifi in ./.venv/lib/python3.13/site-packages (from httpx<1,>=0.28->agent-harness==0.1.0) (2026.10.23)
+Requirement already satisfied: httpcore==1.* in ./.venv/lib/python3.13/site-packages (from httpx<1,>=0.28->agent-harness==0.1.0) (1.0.9)
+Requirement already satisfied: idna in ./.venv/lib/python3.13/site-packages (from httpx<1,>=0.28->agent-harness==0.1.0) (3.20)
+Requirement already satisfied: h11>=0.16 in ./.venv/lib/python3.13/site-packages (from httpcore==1.*->httpx<1,>=0.28->agent-harness==0.1.0) (0.16.0)
+Requirement already satisfied: annotated-types>=0.6.0 in ./.venv/lib/python3.13/site-packages (from pydantic<3,>=2.7->agent-harness==0.1.0) (0.8.0)
+Requirement already satisfied: pydantic-core==2.50.4 in ./.venv/lib/python3.13/site-packages (from pydantic<3,>=2.7->agent-harness==0.1.0) (2.50.4)
+Requirement already satisfied: typing-inspection>=0.4.4 in ./.venv/lib/python3.13/site-packages (from pydantic<3,>=2.7->agent-harness==0.1.0) (0.4.5)
+Requirement already satisfied: googleapis-common-protos~=1.52 in ./.venv/lib/python3.13/site-packages (from opentelemetry-exporter-otlp-proto-http<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (1.76.0)
+Requirement already satisfied: opentelemetry-exporter-http-transport==0.66b2 in ./.venv/lib/python3.13/site-packages (from opentelemetry-exporter-http-transport[requests]==0.66b2->opentelemetry-exporter-otlp-proto-http<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (0.66b2)
+Requirement already satisfied: opentelemetry-exporter-otlp-common==0.66b2 in ./.venv/lib/python3.13/site-packages (from opentelemetry-exporter-otlp-proto-http<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (0.66b2)
+Requirement already satisfied: opentelemetry-exporter-otlp-proto-common==1.45.2 in ./.venv/lib/python3.13/site-packages (from opentelemetry-exporter-otlp-proto-http<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (1.45.2)
+Requirement already satisfied: opentelemetry-proto==1.45.2 in ./.venv/lib/python3.13/site-packages (from opentelemetry-exporter-otlp-proto-http<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (1.45.2)
+Requirement already satisfied: requests~=2.7 in ./.venv/lib/python3.13/site-packages (from opentelemetry-exporter-otlp-proto-http<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (2.34.2)
+Requirement already satisfied: protobuf<8.0,>=5.0 in ./.venv/lib/python3.13/site-packages (from opentelemetry-proto==1.45.2->opentelemetry-exporter-otlp-proto-http<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (7.36.2)
+Requirement already satisfied: opentelemetry-semantic-conventions==0.66b2 in ./.venv/lib/python3.13/site-packages (from opentelemetry-sdk<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (0.66b2)
+Requirement already satisfied: charset_normalizer<4,>=2 in ./.venv/lib/python3.13/site-packages (from requests~=2.7->opentelemetry-exporter-otlp-proto-http<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (3.5.2)
+Requirement already satisfied: urllib3<3,>=1.26 in ./.venv/lib/python3.13/site-packages (from requests~=2.7->opentelemetry-exporter-otlp-proto-http<2,>=1.45.0->langfuse==4.18.0->agent-harness==0.1.0) (2.8.0)
+Building wheels for collected packages: agent-harness
+  Building editable for agent-harness (pyproject.toml): started
+  Building editable for agent-harness (pyproject.toml): finished with status 'done'
+  Created wheel for agent-harness: filename=agent_harness-0.1.0-0.editable-py3-none-any.whl size=1392 sha256=50555444690d5065c7c5d1c6f41c48004b4bb9a64d1e6f8ee6b8cdd4d11d77f3
+  Stored in directory: /Users/wenxiaozhu/Desktop/实习项目/agent-harness/.tmp/pip-ephem-wheel-cache-7d0y1wll/wheels/0a/f1/8d/6f7681cb444baecc3febeb8adbaf8941e5f2917ff795a6a1e1
+Successfully built agent-harness
+Installing collected packages: agent-harness
+Successfully installed agent-harness-0.1.0

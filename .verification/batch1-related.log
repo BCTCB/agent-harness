@@ -1,0 +1,15 @@
+python -m unittest discover -s tests -p test_harness_config.py -q
+----------------------------------------------------------------------
+Ran 7 tests in 0.017s
+
+OK
+python -m unittest discover -s tests -p test_agents.py -q
+----------------------------------------------------------------------
+Ran 16 tests in 0.225s
+
+OK
+python -m unittest discover -s tests -p test_input_review.py -q
+----------------------------------------------------------------------
+Ran 6 tests in 0.010s
+
+OK
