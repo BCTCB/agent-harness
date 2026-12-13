@@ -27,13 +27,13 @@ class WorkflowRuntime:
         self.model_bindings = dict(model_bindings)
         self.tool_registry, self.store = tool_registry, store
 
-    async def run(self, plan: CompiledWorkflow, inputs: dict) -> RunResult:
+    async def run(self, plan: CompiledWorkflow, inputs: dict, *, run_id: str | None = None) -> RunResult:
         config, catalog = plan.config, plan.catalog
         nodes = {node.id: node for node in config.workflow.nodes}
         outgoing = {key: {} for key in nodes}
         for edge in config.workflow.edges:
             outgoing[edge.source][edge.branch] = edge.target
-        record = RunRecord(run_id=new_id(), semantic_hash=plan.semantic_hash, mode=plan.mode,
+        record = RunRecord(run_id=new_id() if run_id is None else run_id, semantic_hash=plan.semantic_hash, mode=plan.mode,
                            status="running", started_at=timestamp())
         executions, attempts, tool_records = [], [], []
         budget = RunBudget(config.execution)

@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_DB: agent_harness_studio
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local environment}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - studio_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio -d agent_harness_studio"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  studio_postgres:

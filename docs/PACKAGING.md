@@ -90,3 +90,12 @@ demo 不依赖 wheel 中的领域资源，也不向源码树回找目录。
 在线 evaluate --live 必须显式启用且具备有效供应商配置，绝不自动回退离线脚本。
 没有在线模型、远端 Langfuse、Windows 终端的实际验收结论。
 SQLite 单个文件同一时刻由一个 store 管理，不提供并行委托、业务操作、Web 服务或后台调度。
+
+## Studio P2 可选服务资源
+
+P2 增加独立 `agent-harness-studio` 命令与包内 `studio/migrations/*.sql`，原 `agent-harness` 入口不变。
+安装可选 `.[studio]` 才会增加 FastAPI、Uvicorn、Psycopg 及连接池；核心依赖没有数据库或网页框架。
+源码包还包含 deploy 的 Compose 与占位环境文件。服务启动与真实数据库检查见 [Studio 服务指南](studio/SERVICE_AND_STORAGE.md)。
+
+发行验证脚本将 SQL 纳入 wheel／源码资源比对，并安装 studio extra 来运行当前完整测试。
+没有独立 PostgreSQL 测试库变量时，服务集成检查会明确跳过，脚本记录 skipped_tests，不将跳过视为数据库验收。

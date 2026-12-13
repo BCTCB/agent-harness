@@ -148,3 +148,79 @@ python examples/workflow_demo.py
 - Python 3.10 实际运行、真实模型、真实数据库、正式前端与内容质量仍未验证；无真实网络调用。受控示例不证明供应商满足 Schema 或任务答案正确。
 
 下一阶段为用户授权的 P2，复用编译计划、执行记录和 ResultStore 实现服务与 PostgreSQL 接入。本次未自动进入下一阶段。
+
+## 2026-12-14 · P2 服务与持久化
+
+**状态：P2.1 / P2.2 / P2.3 已完成，真实 PostgreSQL 与 HTTP 集成验证已执行。** 按用户授权，验证完成后提交并上传既有 GitHub 仓库。没有进入 P3，没有调用真实模型，也没有将独立演示改接服务端。
+
+### 基线与版本
+
+- 开始时 main 为 `8109262`，工作区干净；重新运行原 Python 基线 **631 项通过**（12.878 秒）。读取通用约束、P2、主方案、P0/P1 实际类型和执行／保存接口、供应商及演示版本交互。
+- 本机只有 PostgreSQL 15.19，且没有运行中的数据库服务。没有使用 15 冒充 17 验收，也未改动其数据。临时目录下载官方 PostgreSQL **17.12**，源码包 SHA-256 `9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55` 与官方校验文件一致；源码构建、启动隔离实例，使用独立 `agent_harness_studio_test` 数据库和 studio Schema。
+- 实际组合：Python **3.13.1**、FastAPI **0.162.5**、Uvicorn **0.54.0**、Starlette **1.7.0**、psycopg／psycopg-binary **3.3.10**、psycopg-pool **3.3.4**。固定于 studio extra，核心依赖不变。初次自动安装的 Starlette 1.10.0 仅支持 >=3.11，发现后固定为仍声明 >=3.10 的 1.7.0；最终服务依赖均声明支持 >=3.10。实际 3.10 解释器未运行，仅验证语法。
+- 原会话 SQLite 文件保持原 SHA-256，新服务不调用旧 SQLiteSessionStore。连接 URL 只来自服务端环境，不进入应用或快照。临时数据库、原会话和验证目录不新增上传 GitHub。
+
+### 代码与公共接口
+
+| 模块 | 实际交付 |
+| --- | --- |
+| `studio/storage.py`、`migrations/001_platform.sql` | PostgreSQL 17 检查、异步有界池、事务借还、显式版本／校验和迁移、迁移锁、专用会话调度器锁、任务内事件序号 |
+| `studio/applications.py` | 应用创建／查询／复制／逻辑删除、带编辑号草稿、独立布局、不可变正式版本和条件恢复草稿 |
+| `studio/result_store.py` | PostgresResultStore，持久化节点／模型／工具证据、短事务条件预算预留、计数与终态来源核对 |
+| `studio/jobs.py` | 来源冻结、唯一约束／ON CONFLICT 幂等、基础容量、预览快照、真实 P1 执行、锁丢失监测、启动中断核对与查询 |
+| `studio/profiles.py`、`fixtures.py` | 共享 httpx／供应商客户端生命周期、脱敏档案与明确的服务端受控夹具 |
+| `studio/contracts.py`、`app.py` | 严格请求、本机 Host／同源 Origin／2 MiB 边界、字段级错误、应用／版本／任务／工具目录／证据 API 与 OpenAPI |
+| `studio/__main__.py` | `python -m agent_harness.studio migrate/serve`，新增独立 agent-harness-studio 命令，原 CLI 不变 |
+| `deploy/compose.yaml`、`.env.example` | PostgreSQL 17.12、本机端口、持久化卷及纯占位环境字段 |
+| `examples/studio_api_demo.py` | 真实 HTTP 创建应用、冻结版本、执行工具节点示例，查询两类工具及事件 |
+| `tests/test_studio_service.py` | 20 项契约及真实 HTTP／PostgreSQL 检查 |
+
+使用步骤与实际请求见 [SERVICE_AND_STORAGE.md](SERVICE_AND_STORAGE.md)。API 包括 `/api/v1/applications`、草稿／布局／版本／恢复、`POST /runs`、状态／执行／模型／工具证据／快照／事件查询，以及 health / capabilities / schemas / tools / model-profiles。运行服务提供 `/docs` 和 `/openapi.json`。
+
+`WorkflowRuntime.run` 只增补可选关键字 run_id，供宿主绑定已受理任务；不传时保留原行为。P0 正式类型和六份原公共 Schema 不变。FastAPI OpenAPI 不接受原嵌套判别联合的内联 discriminator mapping，HTTP 文档视图使用同一组具体节点的 anyOf；正式 P0 解析继续生效，未删减节点或字段约束。请求错误移除内部联合标签并保留实际节点／连线位置。
+
+草稿保存和版本恢复均携带 edit_version，条件 UPDATE 冲突返回 409；布局使用自己的编辑号。保存版本不调用模型，版本与预览通过数据库触发器禁止修改。任务只接受已存在版本或明确草稿编辑号，来源冻结、accepted 和事件同事务提交。同键相同请求先返回原任务，包括草稿后来变化的情况；同键不同请求返回 409。UNIQUE(application_id,idempotency_key) 与 ON CONFLICT 为最终约束，进程锁仅协调当前单调度器。
+
+两类工具复用同一个 PostgresResultStore。条件预算更新、调用 reserved 记录与事件在一个短事务提交后才执行 handler／模型，网络与 handler 等待期间不持有业务事务。失败额度不退还；超额记录 charged=false。最终输出必须等于已保存的成功结束节点输出。保存失败不返回完成、不重放调用、不换存储；连失败状态也无法保存时保留最后确认状态，等待新归属实例核对 interrupted。
+
+调度器专用连接独立于连接池，锁绑定同一数据库内 studio Schema。取得锁后才核对遗留任务；第二实例未获锁不能恢复第一实例的任务。锁连接丢失后停止受理并取消活动执行，调用预留前再次检查，不自动重新抢锁。必要事件与证据事务提交，序号按任务计数行分配。P2 事件查询为 JSON 轮询，尚未实现 SSE。
+
+### 运行和验证
+
+```sh
+python -m pip install -e '.[studio]'
+# 先启动 PostgreSQL 17，并在服务端设置 AGENT_HARNESS_DATABASE_URL。
+python -m agent_harness.studio migrate
+python -m agent_harness.studio serve --port 8321
+# 另一个终端：
+python examples/studio_api_demo.py
+```
+
+本轮实际使用上述公开入口：健康检查返回 PostgreSQL 17.12 / ready；创建应用 201、冻结版本 201、受理 202，最终 completed，2 次模型夹具尝试、2 次工具调用，实际合计 15，工具来源分别为 node / agent。响应保存在 `.verification/studio/P2/http-demo.json`。服务正常关闭后数据仍在数据库；检查另启新服务核对了原版本与终态。
+
+| 检查 | 实际结果 |
+| --- | --- |
+| 改动前 Python 全套 | 631 通过；`baseline-tests.log` |
+| 独立 PostgreSQL 17.12 + 实际 HTTP 检查 | 20 项通过；`service-tests.log` |
+| 设置独立测试库变量后的完整 Python 检查 | 651 项通过、无跳过；`full-tests.log` |
+| 原演示核心 | 40 项通过；`demo-tests.log` |
+| 六份 Schema 根／包内一致性 | 全部通过；原 Schema 未变 |
+| 3.10 语法、依赖冲突、文档链接及差异格式 | 通过；不等于 3.10 实际运行验收 |
+| wheel / sdist 构建与新环境独立安装 | 构建通过；从发行包安装 studio extra，651 项通过、无跳过；模块／SQL／Schema 与 RECORD 校验通过，两个命令入口均在安装包中 |
+
+真实数据库检查覆盖 JSONB 往返、草稿／布局冲突、旧版本不变、任务来源冻结、并发 HTTP 同键唯一任务、同键冲突、事务回滚、不可变触发器、两类实际工具记录、共享工具预算拒绝、handler 失败保留、模型／工具预留失败不执行、容量不足、在途应用禁止删除、重启记录保留、未获锁拒绝启动、锁丢失停止受理、遗留任务中断且不补发、迁移校验变化与缺少迁移拒绝自动修复。等待模拟模型时核对没有 idle in transaction 业务连接。
+
+初次 OpenAPI 检查暴露内联判别映射问题，已通过 HTTP 类型视图修复。首次服务检查中，测试辅助函数在不返回行的 UPDATE 后调用 fetchall，阻断了刻意校验故障测试的 finally；已修复辅助查询，显式恢复独立测试库的故障值后重跑。上传边界复查还修复了非法节点 ID 类型导致错误响应构造失败的问题，整数／null／对象 ID 均返回带字段位置的 422，并纳入现有契约检查。失败日志保留为 `service-tests-initial.log`；生产迁移没有增加自动修复。未删除失败记录或放宽断言。
+
+### 限制与接续
+
+- P3 正式页面尚未接入；当前是实际 API，不冒充完整正式画布，studio-demo 行为不变。
+- P4 的工作流审核、有限修订、批准凭据和精确候选审核闭环仍明确拒绝执行；旧对话审核兼容保留。
+- P5 尚需完整取消／完成竞争、用户主动重试、持久化累计额度、SSE 与真实客户端能力预检；当前基础容量、幂等、任务额度与启动核对不等于完整可靠性验收。
+- live 返回 live_not_enabled。虽然已管理共享供应商客户端及脱敏档案，但没有累计预算就不发起真实调用；有密钥也不会自动调用。夹具和固定题库不是线上模型或真实题库查询。
+- Docker Compose 已交付，但本轮没有 Docker、未运行容器；实际验证为源码构建 PostgreSQL 17.12。Python 3.10 运行、容器部署、备份恢复和公网安全未验收。
+- 不增加 SQLite 替代模式、账号、多租户、分布式队列、任意工具执行入口或浏览器凭据。原始证据位于 `.verification/studio/P2/`，不作为上传源码内容。
+
+独立安装报告保留为 `independent-report.json`，全部检查汇总为 `results.json`。发行验证器同步纳入 SQL 资源、两个命令入口与 studio extra；显式记录缺少测试库时的跳过数量，本轮独立安装设置了真实测试库，未跳过数据库检查。
+
+下一阶段为用户授权的 P3，复用本轮真实 API 与持久化接口。本次只完成 P2 及用户要求的 GitHub 上传。

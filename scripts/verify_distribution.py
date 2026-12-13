@@ -44,7 +44,10 @@ with zipfile.ZipFile(sys.argv[1]) as wheel:
         assert digest == item.hash.value, name
         checked.append(name)
 assert len(check_packaged_schemas()) == 2
-assert [(e.name, e.value) for e in dist.entry_points if e.group == "console_scripts"] == [("agent-harness", "agent_harness.cli.commands:main")]
+assert {(e.name, e.value) for e in dist.entry_points if e.group == "console_scripts"} == {
+    ("agent-harness", "agent_harness.cli.commands:main"),
+    ("agent-harness-studio", "agent_harness.studio.__main__:main"),
+}
 print(json.dumps({"version": dist.version, "python": sys.version, "import_path": agent_harness.__file__,
     "sys_path": sys.path, "verified_files": sorted(checked), "editable": False,
     "dependencies": {d.metadata["Name"]: d.version for d in md.distributions()}}, indent=2))
@@ -148,7 +151,7 @@ def verify(wheel, sdist, work, wheelhouse=None):
             required.update(prefix + f"prompts/{role}.md" for role in roles)
         if not required.issubset(members):
             raise ValueError("Incomplete source archive: " + str(sorted(required - members.keys())))
-        modules = {name[4:] for name in members if name.startswith("src/agent_harness/") and name.endswith((".py", ".json"))}
+        modules = {name[4:] for name in members if name.startswith("src/agent_harness/") and name.endswith((".py", ".json", ".sql"))}
         installed = {name for name in package.namelist() if name.startswith("agent_harness/") and not name.endswith("/")}
         if modules != installed:
             raise ValueError("Wheel modules/resources differ from the source archive")
@@ -175,15 +178,18 @@ def verify(wheel, sdist, work, wheelhouse=None):
     install = [python, "-I", "-m", "pip", "install", "--no-cache-dir"]
     if wheelhouse:
         install.extend(["--no-index", "--find-links", wheelhouse])
-    execute("install", [*install, copied_wheel])
+    execute("install", [*install, str(copied_wheel) + "[studio]"])
+    report["installed_extras"] = ["studio"]
     probe = execute("isolated-import-and-integrity", [python, "-I", "-c", PROBE, copied_wheel])
     report["installed"] = json.loads(probe.stdout)
     execute("pip-check", [python, "-I", "-m", "pip", "check"])
     suite = execute("full-tests", [python, "-W", "error::ResourceWarning", "-I", "-m", "unittest", "discover", "-s", "tests", "-q"])
     count = re.search(r"Ran (\d+) tests? in", suite.stderr)
-    if not count or not suite.stderr.rstrip().endswith("OK"):
+    if not count or not re.search(r"\nOK(?: \(skipped=\d+\))?\s*$", suite.stderr):
         raise RuntimeError("Test runner did not report a complete successful suite")
     report["test_count"] = int(count.group(1))
+    skipped = re.search(r"OK \(skipped=(\d+)\)", suite.stderr)
+    report["skipped_tests"] = int(skipped.group(1)) if skipped else 0
     execute("minimal", [python, "-I", "examples/minimal.py"])
     execute("offline-demo", [python, "-I", "examples/offline_demo.py"])
     execute("schema-public", [python, "-I", "-m", "agent_harness.conversation.definitions.export_schemas", "--output", "schemas", "--check"])

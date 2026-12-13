@@ -8,7 +8,7 @@ Configuration-driven agents · Structured workflows · Authorized tools
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Version](https://img.shields.io/badge/version-0.1.0-blue)
-![Status](https://img.shields.io/badge/Studio-P0%20%2B%20P1%20implemented-0F766E)
+![Status](https://img.shields.io/badge/Studio-P0%20%2B%20P1%20%2B%20P2%20implemented-0F766E)
 
 [快速开始](#快速开始) · [界面预览](#界面预览) · [开发进度](#开发进度) · [文档导航](#文档导航)
 
@@ -16,7 +16,7 @@ Configuration-driven agents · Structured workflows · Authorized tools
 
 Agent Harness 是一个独立 Python 包，提供配置驱动的多 Agent 对话、结构化工作流、工具授权、预算控制和独立审核能力。你可以把它嵌入自己的应用，也可以通过 CLI 使用已有的对话接口。
 
-仓库同时包含 **Agent Harness Studio** 的可视化编排演示和正在建设的正式工作流内核。当前已完成配置契约与无反馈环的 Python 执行内核，正式网页与服务端尚未接通。
+仓库同时包含 **Agent Harness Studio** 的可视化编排演示和正在建设的正式工作流内核。当前已完成配置契约、无反馈环的 Python 执行内核，以及使用 PostgreSQL 的正式本地 API；正式网页尚未接通。
 
 ## 主要能力
 
@@ -102,6 +102,18 @@ agent-harness demo --definition examples/definitions/learning/team.json
 
 这些检查与 `demo` 不发起模型请求。真实对话需要显式配置供应商环境，详见 [CLI 指南](docs/CLI.md)。
 
+### 4. 启动正式本地 API
+
+先按 [服务与数据库指南](docs/studio/SERVICE_AND_STORAGE.md) 启动 PostgreSQL 17，并在服务端设置 `AGENT_HARNESS_DATABASE_URL`，然后运行：
+
+```bash
+python -m pip install -e '.[studio]'
+python -m agent_harness.studio migrate
+python -m agent_harness.studio serve --port 8321
+```
+
+打开 [API 文档](http://127.0.0.1:8321/docs)，或运行 `python examples/studio_api_demo.py`，通过实际 HTTP 创建应用、冻结版本、执行模拟任务并查询工具证据。当前 API 开放模拟模式，真实模式留待累计预算与预检完成后接入。
+
 ## 工作流配置
 
 正式格式使用结构化引用，布局与执行语义分开保存。例如，一个生成节点可以声明：
@@ -147,21 +159,21 @@ python -m agent_harness.workflow.export_schemas --check-packaged
 | 独立 Studio 前端演示 | 已实现，本地模拟运行 |
 | P0：配置契约与基线 | 已完成 |
 | P1：工作流编译与执行内核 | 已完成，支持无反馈环工作流与两类工具调用 |
-| P2：服务与 PostgreSQL 存储 | 待实现 |
+| P2：服务与 PostgreSQL 存储 | 已完成，应用／版本／任务／工具证据通过真实 HTTP 与 PostgreSQL 验证 |
 | P3：正式前端接入 | 待实现 |
 | P4：工作流审核与有限修订 | 待实现 |
 | P5–P7：任务可靠性、迁移打包与完整验收 | 待实现 |
 
 **当前边界：** 旧对话接口已有审核能力；新工作流的审核／修订闭环尚未实现。带修订区域或强制批准要求的配置会被明确拒绝执行。正式 Studio 计划使用 PostgreSQL，旧对话接口继续使用自身的 SQLite 存储。
 
-截至 **2026-12-14**，当前环境的 Python 离线测试 **631 项通过**，独立演示核心测试 **40 项通过**。这些是工程验证结果，不代表真实模型的内容质量验收通过。Python 运行验证环境为 3.13.1，3.10 目标目前仅补充语法检查。
+设置独立测试数据库变量并安装 studio 依赖后，截至 **2026-12-14**，当前环境的 Python 测试 **651 项通过**（包含独立 PostgreSQL 17.12 上的服务检查），独立演示核心测试 **40 项通过**。这些是工程验证结果，不代表真实模型的内容质量验收通过。Python 运行验证环境为 3.13.1，3.10 目标目前仅补充语法检查。
 
 阶段事实、检查命令和未验证范围见 [Studio 实施记录](docs/studio/IMPLEMENTATION_STATUS.md)；旧模块的历史验收见 [测试报告](TEST_REPORT.md)。
 
 ## 开发与验证
 
 ```bash
-# Python 全套离线检查
+# Python 检查；服务集成检查另需 studio 依赖与独立 PostgreSQL 测试库变量
 LANGFUSE_TRACING_ENABLED=false python -m unittest discover -s tests
 
 # 工作流契约与执行检查
@@ -180,6 +192,7 @@ DOM 与实际浏览器检查的额外依赖见 [前端验证说明](studio-demo/
 
 ```text
 src/agent_harness/
+  studio/            本地 API、PostgreSQL、迁移、应用版本与任务服务
   workflow/          工作流契约、编译、引用、执行器与工具边界
   conversation/      定义、Agent、委托执行、存储、交付与评测
   providers/         公共模型接口、DeepSeek 与 Gemini
@@ -191,7 +204,8 @@ src/agent_harness/
 studio-demo/         独立浏览器演示、截图与前端测试
 schemas/             生成的公共 JSON Schema
 examples/            离线例子、定义包与工作流演示
-tests/               Python 离线测试
+deploy/              PostgreSQL 17 Compose 与环境字段示例
+tests/               Python 离线与可选真实 PostgreSQL／HTTP 检查
 docs/                API、实现方案、阶段记录与使用指南
 ```
 
@@ -206,6 +220,7 @@ docs/                API、实现方案、阶段记录与使用指南
 | 配置多 Agent 团队 | [定义规范](docs/DEFINITION_SPECS.md) · [定义加载](docs/DEFINITION_LOADING.md) |
 | 使用对话与委托 | [运行时](docs/CONVERSATION_RUNTIME.md) · [委托机制](docs/DELEGATION.md) |
 | 保存和恢复会话 | [会话存储](docs/SESSION_PERSISTENCE.md) |
+| 启动正式 API 与数据库 | [服务与 PostgreSQL](docs/studio/SERVICE_AND_STORAGE.md) |
 | 使用命令行 | [CLI 指南](docs/CLI.md) |
 | 检查审核与运行诊断 | [交付与验收](docs/DEMO_ACCEPTANCE.md) · [事件与观测](docs/EVENTS_AND_OBSERVABILITY.md) |
 
