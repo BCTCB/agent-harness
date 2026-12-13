@@ -1,0 +1,612 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ArraySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "array",
+          "title": "Type",
+          "type": "string"
+        },
+        "items": {
+          "discriminator": {
+            "mapping": {
+              "array": "#/$defs/ArraySchema",
+              "boolean": "#/$defs/BooleanSchema",
+              "integer": "#/$defs/IntegerSchema",
+              "number": "#/$defs/NumberSchema",
+              "object": "#/$defs/ObjectSchema",
+              "string": "#/$defs/StringSchema"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ObjectSchema"
+            },
+            {
+              "$ref": "#/$defs/ArraySchema"
+            },
+            {
+              "$ref": "#/$defs/StringSchema"
+            },
+            {
+              "$ref": "#/$defs/IntegerSchema"
+            },
+            {
+              "$ref": "#/$defs/NumberSchema"
+            },
+            {
+              "$ref": "#/$defs/BooleanSchema"
+            }
+          ],
+          "title": "Items"
+        },
+        "minItems": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Minitems",
+          "type": "integer"
+        },
+        "maxItems": {
+          "maximum": 1024,
+          "minimum": 0,
+          "title": "Maxitems",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "items",
+        "maxItems"
+      ],
+      "title": "ArraySchema",
+      "type": "object"
+    },
+    "BooleanSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "boolean",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "BooleanSchema",
+      "type": "object"
+    },
+    "IntegerSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "integer",
+          "title": "Type",
+          "type": "string"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "IntegerSchema",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "NumberSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "number",
+          "title": "Type",
+          "type": "string"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "NumberSchema",
+      "type": "object"
+    },
+    "ObjectSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "object",
+          "title": "Type",
+          "type": "string"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/$defs/ArraySchema",
+                "boolean": "#/$defs/BooleanSchema",
+                "integer": "#/$defs/IntegerSchema",
+                "number": "#/$defs/NumberSchema",
+                "object": "#/$defs/ObjectSchema",
+                "string": "#/$defs/StringSchema"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ObjectSchema"
+              },
+              {
+                "$ref": "#/$defs/ArraySchema"
+              },
+              {
+                "$ref": "#/$defs/StringSchema"
+              },
+              {
+                "$ref": "#/$defs/IntegerSchema"
+              },
+              {
+                "$ref": "#/$defs/NumberSchema"
+              },
+              {
+                "$ref": "#/$defs/BooleanSchema"
+              }
+            ]
+          },
+          "title": "Properties"
+        },
+        "required": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required",
+          "type": "array"
+        },
+        "additionalProperties": {
+          "const": false,
+          "default": false,
+          "title": "Additionalproperties",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "properties"
+      ],
+      "title": "ObjectSchema",
+      "type": "object"
+    },
+    "StringSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "string",
+          "title": "Type",
+          "type": "string"
+        },
+        "minLength": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Minlength",
+          "type": "integer"
+        },
+        "maxLength": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxlength"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "StringSchema",
+      "type": "object"
+    },
+    "ToolCatalogEntrySpec": {
+      "additionalProperties": false,
+      "description": "Server-owned metadata; handlers are registered separately in a later phase.",
+      "properties": {
+        "tool_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Tool Id",
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Version",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        },
+        "parameters_schema": {
+          "$ref": "#/$defs/ObjectSchema"
+        },
+        "result_schema": {
+          "$ref": "#/$defs/ObjectSchema"
+        },
+        "read_only": {
+          "const": true,
+          "title": "Read Only",
+          "type": "boolean"
+        },
+        "supported_modes": {
+          "items": {
+            "enum": [
+              "simulate",
+              "live"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "title": "Supported Modes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tool_id",
+        "version",
+        "name",
+        "description",
+        "parameters_schema",
+        "result_schema",
+        "read_only",
+        "supported_modes"
+      ],
+      "title": "ToolCatalogEntrySpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "catalog_schema_version": {
+      "const": "1",
+      "title": "Catalog Schema Version",
+      "type": "string"
+    },
+    "tools": {
+      "items": {
+        "$ref": "#/$defs/ToolCatalogEntrySpec"
+      },
+      "title": "Tools",
+      "type": "array"
+    }
+  },
+  "required": [
+    "catalog_schema_version",
+    "tools"
+  ],
+  "title": "ToolCatalogSpec",
+  "type": "object"
+}

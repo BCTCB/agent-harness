@@ -11,3 +11,16 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Local sessions, request ledgers and verification artifacts
+.local-data/
+.verification/
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.lock
+
+# Development-only dependencies and reports
+node_modules/
+.pytest_cache/
+.coverage
+htmlcov/

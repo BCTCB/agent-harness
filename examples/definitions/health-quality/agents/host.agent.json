@@ -1,0 +1,19 @@
+{
+  "schema_version": "1",
+  "id": "host",
+  "description": "与用户交流日常健康习惯，并按声明权限咨询其他角色。",
+  "prompt": {
+    "file": "../prompts/host.md"
+  },
+  "model_profile": "default",
+  "context": {
+    "history": "user_visible",
+    "max_chars": 24000
+  },
+  "collaboration": {
+    "allowed_recipients": [
+      "advisor",
+      "reviewer"
+    ]
+  }
+}

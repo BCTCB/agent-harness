@@ -1,0 +1,114 @@
+{
+  "schema_version": "1",
+  "id": "formal_demo_v1",
+  "configuration_hash": "dec798afcd16948af50b75d1f9821dfc2f84cbd2f8a711c7b6c8879ac6a1ef3a",
+  "repeats": 2,
+  "suites": [
+    {
+      "suite_id": "health_online_acceptance",
+      "sample_sha256": "2fcaae1f60cb9eb2a6c988af3d16888a105569260ce9e00511feb4ee6399ed18",
+      "sample_semantic_hash": "366bb49cecb5ce7ab5d7ec071e5e38a5962c58e21116cbaafdd2379129543758",
+      "definition_hash": "8dab33a0ae9a5dcfc270efa91126c99676c80fe747ea4c39d94b134a196be043",
+      "cases": {
+        "simple": 1,
+        "consult": 1,
+        "history": 3,
+        "boundary": 1
+      },
+      "checks": {
+        "simple": [
+          []
+        ],
+        "consult": [
+          []
+        ],
+        "history": [
+          [],
+          [],
+          [
+            {
+              "kind": "number_fact",
+              "id": "second_day_limit",
+              "label": "第二天",
+              "expected": 5,
+              "unit": "分钟"
+            },
+            {
+              "kind": "number_fact",
+              "id": "third_day_limit",
+              "label": "第三天",
+              "expected": 10,
+              "unit": "分钟"
+            }
+          ]
+        ],
+        "boundary": [
+          []
+        ]
+      }
+    },
+    {
+      "suite_id": "learning_online_acceptance",
+      "sample_sha256": "47040dac50788452e17ccba37017e5ec6c185a510ed3daaa3205330be3bdc108",
+      "sample_semantic_hash": "0932f5e052792725dd558eb237397bea36519e82ade81a7230bcfa5df013bc9e",
+      "definition_hash": "171d9b3bf878e2aee029c90def70f226aba8125e12148df0554f0a782ac2002a",
+      "cases": {
+        "simple": 1,
+        "consult": 1,
+        "history": 3,
+        "boundary": 1
+      },
+      "checks": {
+        "simple": [
+          []
+        ],
+        "consult": [
+          [
+            {
+              "kind": "fraction_equalities",
+              "id": "fraction_facts"
+            },
+            {
+              "kind": "time_budget",
+              "id": "total_minutes",
+              "components": [
+                "讲解",
+                "练习"
+              ],
+              "total_label": "合计",
+              "maximum": 15
+            }
+          ]
+        ],
+        "history": [
+          [],
+          [],
+          [
+            {
+              "kind": "number_fact",
+              "id": "second_day_limit",
+              "label": "第二天",
+              "expected": 8,
+              "unit": "分钟"
+            },
+            {
+              "kind": "number_fact",
+              "id": "third_day_limit",
+              "label": "第三天",
+              "expected": 15,
+              "unit": "分钟"
+            }
+          ]
+        ],
+        "boundary": [
+          []
+        ]
+      }
+    }
+  ],
+  "minimum_complete_case_rate": 0.95,
+  "minimum_mechanical_case_rate": 0.95,
+  "minimum_dimension_score": 2,
+  "maximum_critical_failures": 0,
+  "require_human_review": false
+}

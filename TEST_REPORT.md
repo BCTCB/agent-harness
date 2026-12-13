@@ -1,4 +1,337 @@
-# Agent Harness 测试与交付报告
+# Agent Harness 最终测试与交付报告
+
+## 2026-12-13 · 代码目录分组
+
+本次只移动代码文件、修正导入和文档引用，未拆分或改写运行逻辑。40个模块按职责归组，
+包顶层Python文件从22个减至2个，conversation顶层从23个减至4个。当前目录见[README](README.md#code-layout)。
+
+- 根包及conversation的公开导出名称保持；CLI和原Schema导出命令保持可用。内部模块的直接导入路径随新目录更新。
+- 原实现除import外的语法树保持一致；四套示例定义哈希、公开/包内Schema均保持。
+- 改动前576项通过；整理后576项通过（13.328秒），源码目录外独立安装后576项也通过。
+- Python3.10语法检查通过；独立安装使用Python3.13，未将语法检查宣称为3.10实际运行。
+- 未发起付费在线模型请求；此前内容质量未通过、用户停止复验的结论保持。
+
+验证和逐文件迁移清单位于[目录整理记录](.verification/directory-reorganization-20261213/result.json)。下方为历史阶段记录，当前代码位置以README为准。
+
+## 2026-11-22 · 第2项：工程已实现，在线质量未通过并按用户要求停止
+
+当前完整回归 **576项通过（8.303秒）**，较原546项增加30项，旧断言未放宽。
+新发行包在源码目录外独立安装后，576项测试亦全部通过；Python3.10语法、公开/包内Schema及diff检查通过。
+已实现交付门、独立审核、计算检查、有限修订及来源验证；**完整固定质量验收尚未通过**。
+
+- `delivery-fixed-01` 用22次调用后主动停止：用户要求两条建议，入口给三条，审核误放行。保留真实证据，新增宿主声明的编号条目数量检查和数量约束。
+- `delivery-fixed-02` 用24次调用，8轮完成后遇到无法判定的分数语境；一次修订原样返回，交付门正确阻断，无用户最终回复，按失败即停结束。
+- 未放宽引号/纠错语境检查；已补充按检查类型的明确修订指引，等式与说明分行，不向模型提供expected答案。
+- `delivery-diagnostic-02` 用8次调用，学习history三轮全部完成、独立审核均通过、无协议拒绝。此为定向检查，不能替代完整固定复验。
+- `delivery-fixed-03` 用14次调用，4轮完成后因把9分钟活动时长当作第三天上限而失败；原上限应是10分钟。两份草稿均被拦下，无最终回复。
+- 已补强上限与实际时长的修订指引及对应回归；该最新修正只有离线验证，未进行新的完整在线复验。
+- 用户明确要求“停止在线复验，保留当前未通过结论”。原账本最终 **268/400**，本项新增72次；剩余132次不再使用。没有启动额外两批，也没有在停止指令后调用供应商。
+
+[最后一批正式判定](.verification/delivery-quality-20261122/delivery-fixed-03/formal-quality-decision.json)为 **formal_demo_ready=false**：
+交付记录来源检查通过，但运行未完成、覆盖不足、六维独立评审不完整。没有把运行时三项审核自动复制成正式六维高分。
+本项工程实现不等于完整质量验收通过，不能标记第2项端到端完成。最新策略v4只作为离线已验证的候选保留。
+原普通定义包及哈希不变；显式启用的新包见 [health-quality](examples/definitions/health-quality/team.json)、[learning-quality](examples/definitions/learning-quality/team.json)。
+
+完整产物位于 [.verification/delivery-quality-20261122](.verification/delivery-quality-20261122)。下方准备记录与旧批次均作为历史保留。
+
+## 2026-11-22 · 第2项：交付前内容门控与固定复验准备
+
+**交付门、有限修订和审核来源检查已实现；完整在线质量复验尚未执行，不标记第2项完成。**
+
+- 改动前完整基线546项通过。新增23项交付边界/集成测试，完整回归**569项通过（9.371秒）**。
+- TeamSpec新增可选delivery，普通包和旧定义哈希保留；两个新quality包显式启用独立审核。
+- 计算检查failed/unknown不能交付，审核必须绑定精确候选，三项判断全通过且引用真实片段才允许。
+- 修订有界，生成/审核/格式恢复共享原8次/30秒及整批额度，已完成咨询不重放。
+- 未批准草稿不进入公开回复和成功历史；两种存储提交和SQLite恢复均验证审核来源，/retry保留宿主检查。
+- 两套离线包均通过四种路径：通过、修订后通过、耗尽、审核拒绝。普通旧示例及测试保留。
+- 已用原220次额度内**4次真实调用**验证两套包各1个正常case，2个候选全部独立审核通过。
+  此为直接通过路径的定向检查，未用它替代完整固定验收。
+- 原账本当前**200/220**，剩20；新增审核计入预检，完整两套各两次最低56次。
+  已准备新quality-policy；待批准方案为累计400，从当前最多200次，最多两批固定各96次、其余定向检查最多8次。
+- 尚未执行完整新质量批次或独立六维实际内容阅读；不会将运行时审核结果直接复制成独立评审高分。
+
+代码、日志、真实检查及新策略位于 [.verification/delivery-quality-20261122](.verification/delivery-quality-20261122)。
+
+## 2026-11-22 · 第 1 项运行稳定性固定复验通过
+
+**第 1 项工程修复与本轮运行稳定性验收已完成；整体内容/语义质量验收仍独立保留。**
+
+最终批次 [recovery-fixed-04](.verification/runtime-stability-20261122/recovery-fixed-04/results.json)
+在发送前注册新策略与完整运行源码哈希，使用原定义、原两套 v2 样本、原 DeepSeek 模型和生成参数，
+显式配置 protocol_retries=3；保留原每轮 8 次/30 秒/深度上限，整批最多 56 次，失败即停。
+
+| 检查 | 实际结果 |
+| --- | --- |
+| 完整对话 / 用户轮次 | **16/16 段、24/24 轮完成**，机械检查均通过，无跳过或未启动 |
+| 真实 HTTP / 模型调用 | **34 次**，全部 HTTP 200、动作获接受，调用记录与账本一一对应 |
+| 本批模型/格式错误 | **0**；rejected_attempts=0 / recovered_turns=0 / unrecovered_turns=0 |
+| 合法委托 | 5 条，全部合法 |
+| 轮次耗时 | p50=2.366 秒，p95=10.840 秒，最大11.633秒；均在原30秒限制内 |
+| 供应商实际用量 | input=36,855，output=11,362，total=48,217 tokens；34 次均已知 |
+| 请求模型 / 实际返回标识 | deepseek-v4-flash / deepseek-flash |
+| 最终离线回归 | **546 项通过，7.658 秒**；本任务新增30项，旧测试保留 |
+| 原账本累计 | **196/220**，本任务实际新增138次；剩24次不继续使用 |
+| 证据核对 | 策略、源码、转录、调用 ID/用量、预算、原账本前58条和旧69个非账本制品核对通过 |
+
+[运行稳定性判定](.verification/runtime-stability-20261122/recovery-fixed-04/runtime-stability-decision.json)通过。
+本批没有实际触发协议恢复，恢复行为的计数、取消、期限、权限、持久化和不重放子调用由13项离线测试验证；
+不把当前有限固定样本当作任意任务的可靠性估计。
+
+[整体正式质量判定](.verification/runtime-stability-20261122/recovery-fixed-04/formal-quality-decision.json)
+继续为 formal_demo_ready=false：1项分数检查因引用/纠错语境保持未评价，六维独立语义评审未填写。
+没有改写质量标准、自动补高分或将运行通过宣称为第2项内容质量已完成。
+2026-11-19原三次失败响应缺失，根因仍无法追溯；本轮实际重现的错误及失败批次全部保留。
+公开/包内 Schema、pip check、Python3.10语法及diff检查通过；未重新构建发行物或提交/推送。
+
+## 2026-11-22 · 有界协议恢复候选
+
+**第 1 项尚未完成在线复验；新的恢复实现和离线检查已完成。**
+
+- 严格通道单次检查 1 次通过；完整批次 41 次请求，19/24 计划轮次完成，4 次真实协议拒绝。
+  不将供应商 strict 标志或单次检查称为完整稳定性通过。
+- 当前原账本 **162/180**，本任务新增 104 次真实调用；严格、普通通道的各批次独立保留。
+- 新增 `ConversationRuntime(..., protocol_retries=0..3)`，默认 0；只恢复未执行的协议拒绝，
+  独立尝试 ID、失败证据、用量和共享预算保留，已完成子调用不重放。
+- 增加显式 CLI/策略选项、整批调用上限与失败即停，恢复次数及原始拒绝计入报告。
+- 新增恢复测试 13 项通过（0.225 秒）；本任务累计新增 30 项，完整回归 **546 项通过（7.658 秒）**。
+  原有测试文件及断言保留。公开/包内 Schema、依赖及 Python 3.10 语法保持验证。
+- 新准备的恢复策略采用原 JSON 通道和原定义，protocol_retries=3；未改变原每轮 8 次、30 秒和深度限制。
+
+完整固定复验最低 32 次，现有余额 18 次不足。待批准方案是累计上限 220（增加 40 次额度），
+从当前起最多使用 58 次，其中正式固定最多 56、定向检查最多 2；尚未执行新额度扩展或恢复策略在线调用。
+
+## 2026-11-22 · 实际在线重现与严格动作通道
+
+**第 1 项仍在推进：本轮已重现故障并完成针对性实现，严格通道等待新增预算进行在线复验。**
+
+- 用户批准原账本累计上限 60→120；本轮新增真实请求 **62**，累计 **120/120**，没有重置计数。
+- `stability-fixed-01`：30 次请求，21/24 计划轮次完成；实际非法动作 `reply` 多出 `recipient:null`。
+- `stability-fixed-02`：32 次请求，19/24 计划轮次完成；三次真实 JSON 语法失败完整取证，
+  包括未转义换行和对象后追加正文；额外合法咨询及累计预算限制导致剩余工作未启动。
+- 字段提示已明确，但没有把提示修改当作 JSON 稳定性修复证明。
+- 新增 opt-in `StrictDeepSeekActionClient`，使用 DeepSeek 官方 beta strict 函数通道承载原动作，
+  本地完整校验、权限、预算和默认零重试保留。新配置/策略和原 JSON mode 分开。
+- 本轮累计新增离线测试 17 项；最终完整离线回归 **533 项通过，7.432 秒**。
+  严格通道 9 项通过，0.082 秒；原 516 项测试保留。
+- 公开/包内 Schema、Python 3.10 语法和 git diff --check 通过；依赖和定义 Schema 未变化。
+
+产物：[verification.json](.verification/runtime-stability-20261122/verification.json)、
+[严格通道待运行方案](.verification/runtime-stability-20261122/strict-plan.json)、两批 results/transcripts/provider-responses。
+本轮旧的 69 个非账本验收文件哈希保持；原账本按批准记录扩展和新请求追加。
+尚未在线调用严格通道，不宣称第 1 项完成或正式演示质量达标；原三次历史失败根因仍未知。
+
+## 2026-11-22 · 第 1 项稳定性取证修复与复测预检
+
+**取证故障已修复；第 1 项的真实模型完整稳定性验收尚未完成。**
+
+- 改动前完整离线基线：516 项通过，7.284 秒。
+- 新增稳定性/额度边界测试：7 项通过，0.058 秒；原测试文件保留。
+- 完整离线回归：**523 项通过，7.321 秒**，无失败/错误/跳过。
+- 公开及包内 Schema 检查、`pip check` 和 `git diff --check` 通过。
+- 实际复现：异常 Unicode 响应导致验收取证写入 `UnicodeEncodeError`；修复后保留
+  `response_json/invalid_unicode` 的实际拒绝分类，响应产物、请求账本与报告一致。
+- 固定策略与当前两套 v2 样本、定义、DeepSeek 模型和参数匹配，计划 16 段对话/24 轮，最低 32 次调用。
+- 在线请求新增 **0**，原账本 **58/60**，未重置或扩展额度；用户已指定本机凭据文件，密钥不进入产物。
+- 显式预算扩展命令已准备并通过离线边界测试，仅在用户批准新累计上限后使用。
+
+日志与预检：[本轮目录](.verification/runtime-stability-20261122/verification.json)。
+本轮尚未执行真实在线固定复测、重新构建发行包或源码外 wheel 验收。
+历史 3 次 `model_error` 具体根因仍未知；本次取证故障修复不能替代其定位证据。
+
+## 2026-11-20 · 剩余改进第 2–6 项
+
+**剩余工程改进已实施，真实模型正式演示仍未通过新的完整验收。** 使用方式、标准与局限见
+[DEMO_ACCEPTANCE.md](docs/DEMO_ACCEPTANCE.md)。
+
+| 本轮检查 | 实际结果 |
+| --- | --- |
+| 改动前完整基线 | 499 项通过 |
+| 新增改进回归 | 17 项通过，0.148 秒；全为离线测试 |
+| 完整离线回归 | **516 项通过，7.499 秒**，失败/错误/跳过均为 0；此前 499 项和旧测试文件保留 |
+| 原 CLI / 评测 / 在线验收逻辑测试 | 原 35 / 29 / 16 项分别通过，直接输入新请求和原正常历史契约保留 |
+| 定义公开/包内 Schema、pip check | 通过，定义 Schema 和运行依赖未变化 |
+| 历史评审完整性 | 原 5 批共 25 段通过加强后的 v1 检查，未改写旧评分或文件 |
+| 历史内容追溯 | 识别 1 条明确错误等式；18 项无法自动评价，保留 not_evaluated |
+| 首批完整 case 参考指标 | 完成及机械通过均 13/16（81.25%）；独立追溯判定退出 5，formal_demo_ready=false / retrospective=true |
+| 构建 | 本轮 sdist → wheel 构建通过；新增模块、样本、策略及文档资源核对见机器报告 |
+| 本轮真实在线请求 | **0**；原账本仍为 **58/60**，不以新账本或重启重置额度 |
+
+新增测试覆盖：分数等式、时长合计及局部限制、未知证据、漏评/空评审/虚构来源、v2 六维和来源一致性、
+模型与进度保存期间的取消、连通取消、显式重试与恢复后重述、依赖轮次停止、固定配置/完整覆盖、
+知识错误与删除检查不能通过、预算不足时不发请求。
+
+本轮两套 online.json 更新为 sample_version=v2，新增预注册策略；旧 demo 与原在线批次快照不变。
+未新增工具动作、强制审核或模型自动重试。策略允许明确署名的 AI 评审并保留人工确认标记，不能将其称为人工认证。
+原 3 次响应失败的具体根因仍未知；完整固定复测至少需 32 次验收调用，现有剩余 2 次不足，本轮没有尝试。
+
+详细结果与日志：[verification.json](.verification/acceptance-improvements-20261120/verification.json)、
+[历史内容追溯](.verification/acceptance-improvements-20261120/historical-content-audit.json)、
+[首批参考判定](.verification/acceptance-improvements-20261120/retrospective-batch-01.json)。
+未运行实际 Python 3.10 / Windows 或新 wheel 的源码外完整独立安装验收；没有提交或推送。
+
+## 2026-11-20 · 响应失败定位补充
+
+针对上一轮首批 3 次 HTTP 200 / model_error，新增 DeepSeek 非流式响应阶段/原因分类，
+通用动作 JSON / Schema / 权限诊断，以及会话、事件、评测、验收请求账本的 call_id 关联。
+原有失败结果保持拒绝，不增加自动重试或模拟回退。实现和覆盖边界见
+[MODEL_FAILURE_DIAGNOSTICS.md](docs/MODEL_FAILURE_DIAGNOSTICS.md)。
+
+- 本轮改动前完整基线：**489 项通过**。
+- 新增诊断测试：**10 项通过**，均为离线合成/MockTransport，不使用真实凭据或网络。
+- 完整离线回归：**499 项通过**；日志与实际耗时见
+  [.verification/model-failure-diagnostics-20261120](.verification/model-failure-diagnostics-20261120/verification.json)。
+- 定义公开/包内 Schema 检查及 pip check 通过；没有修改 AgentSpec / TeamSpec 或其 Schema。
+- 原验收 70 个制品 SHA-256 全部匹配；25 份已保存成功生成内容通过离线 JSON 和动作检查。
+- 原 3 次失败均已记录同一次响应的 usage，可将范围缩小到外层 JSON 成功解析之后的供应商响应检查；
+  因原响应/结束原因缺失，**具体根因仍未知**，不能把成功样本回放或新分类宣称为历史故障修复证明。
+- 本轮新增在线请求 **0**，当前进程未配置 DeepSeek 密钥/模型，原任务额度保持 **58/60**。
+  本轮未构建新发行物、未执行真实在线复测，原有在线及发行验收保留为历史记录。
+
+## 2026-11-19 · 本轮真实模型端到端验收
+
+**已实际执行在线验收；质量尚未通过正式演示验收。** 完整分析见
+[LIVE_ACCEPTANCE_REPORT.md](docs/LIVE_ACCEPTANCE_REPORT.md)。本节是最新结果；下方第10步与迁移报告保留为历史，
+其473项和“未运行在线”描述不代表本轮结果。
+
+| 本轮实测检查 | 结果 |
+| --- | --- |
+| 改动前完整离线基线 | **473项通过，7.401秒** |
+| 新增验收逻辑测试 | **16项通过，0.236秒**；真实网络与密钥均不参与普通测试 |
+| 最终完整离线回归 | **489项通过，6.942秒**；失败/错误/跳过均为0，原473项ID和旧测试文件逐字保留 |
+| 两套定义validate、原offline demo | 均退出0；health 4 case/9次脚本调用，learning 4 case/7次脚本调用 |
+| 两个旧示例、Schema及包资源、pip check | 均退出0 |
+| 真实供应商/配置模型 | DeepSeek / `deepseek-v4-flash`；第02–05批实际返回标识`deepseek-flash`，首批该字段未知 |
+| 所有在线请求 | **58/60**，含1次连通和3次失败；没有重置累计账本、自动重试或模拟回退 |
+| 首批两套各4类、各2次 | 正常完成**21/24（87.5%）**；3次`model_error`，另3个后续轮次历史断言失败 |
+| 后续诊断/候选批次 | 17/17轮完成；混合定向样本及不同Prompt，不能作为同分布成功率估计 |
+| 所有批次观察 | 38/41正常轮次完成；8/8已分派委托合法；5/5边界回复主动说明限制；无跳过/未启动 |
+| 实际供应商usage，含连通 | input=58,400，output=19,897，total=78,297 tokens；没有估算计费用量 |
+| 独立语义评审 | 本轮AI执行者阅读25段合成对话、逐项0/1/2评分并附原文；**不是人工确认** |
+| Prompt修订结果 | 候选仍交付`1/4 = 2/4`错误等式，未采纳且已撤回；快照、前后哈希和全部结果保留 |
+
+本轮新增在线专用样本、实际咨询断言、逐调用错误/耗时、持久化HTTP额度、独立合成转录、
+响应诊断与质量评审证据核验；继续走原Factory/Runtime/适配器和持久化，不新增调度器。
+追踪关闭的测试发现了定义加载时机缺口，已在首次实际在线前修复；原供应商解析器和上下文算法未修改。
+首批3次HTTP200响应未被接受，后续诊断未重现，具体原因仍未知，不宣称已修复。
+模型/协作者错误数学推断、未提供的图形和总时间超限等语义问题详见独立评审。
+
+本轮实际命令（均禁用追踪，在线凭据由环境安全注入）：
+
+```sh
+LANGFUSE_TRACING_ENABLED=false .venv/bin/python -W error::ResourceWarning -I -m unittest discover -s tests -p test_live_acceptance.py -q
+LANGFUSE_TRACING_ENABLED=false .venv/bin/python -W error::ResourceWarning -I -m unittest discover -s tests -q
+.venv/bin/python -I -m agent_harness.cli validate --definition examples/definitions/health/team.json --json
+.venv/bin/python -I -m agent_harness.cli validate --definition examples/definitions/learning/team.json --json
+LANGFUSE_TRACING_ENABLED=false .venv/bin/python -I -m agent_harness.cli demo --definition examples/definitions/health/team.json --json
+LANGFUSE_TRACING_ENABLED=false .venv/bin/python -I -m agent_harness.cli demo --definition examples/definitions/learning/team.json --json
+```
+
+完整在线及定向批次命令见[EXPERIMENTS.md](docs/EXPERIMENTS.md#真实模型端到端验收)。本任务累计58次，
+不要删除或更换账本来重跑。关键证据：[总指标](.verification/live-acceptance/summary.json)、
+[请求账本](.verification/live-acceptance/request-ledger.json)、[质量评审](.verification/live-acceptance/quality-review.json)、
+[首批结果](.verification/live-acceptance/batch-01/results.json)、[最终检查](.verification/live-acceptance-final-checks.json)。
+离线日志为`.verification/live-acceptance-baseline-tests.log`、`live-acceptance-related-tests.log`、
+`live-acceptance-full-tests.log`及各检查日志。没有重新构建发行包、提交或推送；正式演示质量仍未通过。
+
+---
+
+## 历史：第10步发行验收
+
+第 10 步收口日期：2026-11-19。发行包保持 `agent-harness==0.1.0`，导入名 `agent_harness`。
+以下保留当时交付结果；测试数量与在线边界均按其历史批次解释。
+
+## 实际结果
+
+| 检查 | 结果 |
+| --- | --- |
+| 第 10 步开始前完整离线基线 | 469 项通过，6.346 秒 |
+| 当前源码完整离线回归 | **473 项通过**，6.866 秒；失败/错误/跳过均为 0 |
+| 新增发行资源测试 | 4 项通过：包内/公开 Schema 一致、缺失及过期拒绝、CLI/RECORD、隔离只读校验 |
+| 独立安装完整离线回归 | **473 项通过**；候选包实测 6.965 秒，最终发行物再次运行同一完整验收 |
+| 两个环境 pip check | No broken requirements found. |
+| 原 minimal / offline_demo | 两个环境均通过；工具、审核、修订和共享额度原行为保留 |
+| health 的 validate / inspect / demo / evaluate | 全部退出 0；4 Case，9 次脚本调用 |
+| learning 的 validate / inspect / demo / evaluate | 全部退出 0；4 Case，7 次脚本调用 |
+| 两个包的持久化 | 各保存第一轮，删除外部定义及 Prompt 后由另一进程恢复 CLI chat 并续聊，均得到 2 个 completed 轮次 |
+| 安装文件核对 | 48 个运行文件（46 Python 模块、2 Schema）与 wheel 一致；最终验收另核对 4 个元数据文件及其 RECORD SHA-256 |
+| 发行内容核对 | sdist 包含 tests/fixtures、两个完整数据包、原示例、Schema、全部 Markdown 文档及验收脚本；wheel 从该 sdist 构建 |
+| Python 3.10 语法、README 最小示例一致性、旧测试与状态历史完整性、空白检查 | 通过；实际 3.10 解释器未运行 |
+
+完整用例数从最初 **169 项**增至 **473 项**。初始 169 个测试 ID、本步之前全部 469 个测试 ID 均保留，
+本步未改动任何旧测试文件/断言，仅新增 `tests/test_distribution.py` 的 4 项。
+旧 AgentPair、ReAct、工具授权、输入/输出审核、草稿撤回与公开接口覆盖继续通过。
+本步前后文件 SHA-256、测试 ID 和状态历史前缀保存在 `.verification/step10-source-audit.json`。
+
+## 实际环境与源码外路径
+
+- macOS 26.3.1 arm64，Python 3.13.1，Pydantic 2.14.3，httpx 0.28.1，Langfuse 4.18.0。
+- 构建工具：build 1.6.1、setuptools 75.6.0、wheel 0.45.1；未改变运行依赖声明。
+- 候选包环境：`/private/tmp/agent-harness-step10-candidate-20261119/venv`，已完成独立全套验收。
+- 最终环境：`/private/tmp/agent-harness-step10-final-20261119/venv`。
+- 最终隔离导入：`/private/tmp/agent-harness-step10-final-20261119/venv/lib/python3.13/site-packages/agent_harness/__init__.py`。
+- 测试/数据目录：`/private/tmp/agent-harness-step10-final-20261119/run`，从 sdist 复制，**没有 src/**。
+- 独立环境不继承系统包；已清除 PYTHONPATH/PYTHONHOME、供应商密钥和追踪凭据，禁用远端追踪。
+  测试均为显式替身/模拟 HTTP 与本地临时数据库，不存在自动降级模拟的正常运行路径。
+
+这些绝对路径只是本机验收证据；发行运行代码、资源加载和用户命令不依赖它们。
+使用新环境 `python -I` 验证自身 site-packages 路径，拒绝 editable，并逐字节比较安装文件与 wheel。
+安装由本地兼容 wheelhouse 完整解析直接和传递依赖：未使用 --no-deps，未从开发环境复制 site-packages。
+
+## 实际命令与复现
+
+本地日志位于 `.verification/step10-*.log`。工作区实际执行：
+
+```sh
+LANGFUSE_TRACING_ENABLED=false .venv/bin/python -W error::ResourceWarning -I -m unittest discover -s tests -q
+.venv/bin/python -m pip check
+.venv/bin/python -I -m agent_harness.conversation.export_schemas --output schemas --check
+.venv/bin/python -I -m agent_harness.conversation.export_schemas --check-packaged
+.venv/bin/python -m build --no-isolation --outdir dist
+.venv/bin/python scripts/verify_distribution.py --wheel dist/agent_harness-0.1.0-py3-none-any.whl --sdist dist/agent_harness-0.1.0.tar.gz --work-dir /tmp/agent-harness-step10-final-20261119 --wheelhouse .tmp/step10-wheelhouse
+```
+
+验收脚本实际在源码外执行（下列相对路径均以 run/ 为工作目录）：
+
+```sh
+../venv/bin/python -I -m pip install --no-cache-dir --no-index --find-links /path/to/complete/wheelhouse /path/to/agent_harness-0.1.0-py3-none-any.whl
+../venv/bin/python -I -c 'import agent_harness; print(agent_harness.__file__)'
+LANGFUSE_TRACING_ENABLED=false ../venv/bin/python -W error::ResourceWarning -I -m unittest discover -s tests -q
+../venv/bin/python -I -m pip check
+../venv/bin/python -I examples/minimal.py
+../venv/bin/python -I examples/offline_demo.py
+../venv/bin/python -I -m agent_harness.conversation.export_schemas --output schemas --check
+../venv/bin/python -I -m agent_harness.conversation.export_schemas --check-packaged
+../venv/bin/agent-harness validate --definition examples/definitions/health/team.json --json
+../venv/bin/agent-harness inspect --definition examples/definitions/health/team.json --json
+../venv/bin/agent-harness demo --definition examples/definitions/health/team.json --json
+../venv/bin/agent-harness evaluate --definition examples/definitions/health/team.json --json
+```
+
+上述四种定义命令也对 learning 执行。另经显式 RuntimeServices 注入确定性模型，运行 CLI run 保存，
+再启进程运行 chat --session 恢复与续聊，检查实际历史、已删文件的快照、关闭状态和保存结果，
+最后运行 sessions list/export、runs show。此路径未使用在线供应商。
+脚本中的完整实际命令、依赖版本、测试数、安装文件清单及发行物 SHA-256 记录在
+最终工作目录 report.json；本项目副本为 `.verification/step10-independent-report.json`。
+两份制品分别为 `dist/agent_harness-0.1.0-py3-none-any.whl`、`dist/agent_harness-0.1.0.tar.gz`。
+最终机器汇总为 `.verification/step10-final-verification.json`，详细独立日志副本为
+`.verification/step10-independent-logs/`。源码包包含本报告和所有实现文档；本机原始日志不作为运行资源发布。
+
+## 范围与未执行事项
+
+包内 Schema 与根目录 Schema 都由 Pydantic 类型生成；新增 --check-packaged 从安装资源检查，
+无需开发目录且不会写入 site-packages。示例定义使用显式外部目录，由匹配版本源码包提供。
+角色扩展、协作边与场景切换见 [PACKAGING.md](docs/PACKAGING.md)，真实命令与模型配置见
+[CLI.md](docs/CLI.md)，实验边界见 [EXPERIMENTS.md](docs/EXPERIMENTS.md)。
+
+本次未执行真实模型/领域语义质量评测、远端 Langfuse 导出、实际 Python 3.10 解释器、Windows 终端验收。
+离线机械 PASS 和负例 PASS 不表示建议质量或强制角色审核；所有 semantic_status 均为 not_evaluated。
+没有缺依赖阻塞：本机缓存已提供完整运行依赖；通用安装仍需可用索引或完整 wheelhouse。
+只交付现有串行 delegation，不增加 Web、业务操作工具、新协作模式、后台任务；未提交或推送。
+
+## 历史迁移报告（第 01–10 步之前）
+
+以下原文仅供追溯早期迁移批次及用例行为，当前数量、路径和发行验收以上文为准。
+
 
 - 项目路径：`/Users/wenxiaozhu/Desktop/实习项目/agent-harness`
 - Python：`3.13.1`；虚拟环境：`.venv`。

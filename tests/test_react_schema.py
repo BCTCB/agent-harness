@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, Mock
 from pydantic import Field, create_model
 
 from agent_harness import AIProviderError, ReActLimits, ReActLoop, Tool, ToolModel, ToolRegistry
-from agent_harness.react_schema import response_schema
+from agent_harness.react.schema import response_schema
 
 
 class Output(ToolModel):

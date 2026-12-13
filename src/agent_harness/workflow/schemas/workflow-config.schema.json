@@ -1,0 +1,1698 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ArrayProjectionSpec": {
+      "additionalProperties": false,
+      "description": "Project one declared path from each item of a bounded array.",
+      "properties": {
+        "kind": {
+          "const": "array_field",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "items": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^[^*\\[\\]{}]+$",
+                "type": "string"
+              },
+              {
+                "maximum": 1023,
+                "minimum": 0,
+                "type": "integer"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Path",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "ArrayProjectionSpec",
+      "type": "object"
+    },
+    "ArraySchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "array",
+          "title": "Type",
+          "type": "string"
+        },
+        "items": {
+          "discriminator": {
+            "mapping": {
+              "array": "#/$defs/ArraySchema",
+              "boolean": "#/$defs/BooleanSchema",
+              "integer": "#/$defs/IntegerSchema",
+              "number": "#/$defs/NumberSchema",
+              "object": "#/$defs/ObjectSchema",
+              "string": "#/$defs/StringSchema"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ObjectSchema"
+            },
+            {
+              "$ref": "#/$defs/ArraySchema"
+            },
+            {
+              "$ref": "#/$defs/StringSchema"
+            },
+            {
+              "$ref": "#/$defs/IntegerSchema"
+            },
+            {
+              "$ref": "#/$defs/NumberSchema"
+            },
+            {
+              "$ref": "#/$defs/BooleanSchema"
+            }
+          ],
+          "title": "Items"
+        },
+        "minItems": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Minitems",
+          "type": "integer"
+        },
+        "maxItems": {
+          "maximum": 1024,
+          "minimum": 0,
+          "title": "Maxitems",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "items",
+        "maxItems"
+      ],
+      "title": "ArraySchema",
+      "type": "object"
+    },
+    "BooleanSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "boolean",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "BooleanSchema",
+      "type": "object"
+    },
+    "ConditionNodeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "condition",
+          "title": "Type",
+          "type": "string"
+        },
+        "value_ref": {
+          "discriminator": {
+            "mapping": {
+              "input": "#/$defs/InputReference",
+              "node": "#/$defs/NodeReference",
+              "revision": "#/$defs/RevisionReference"
+            },
+            "propertyName": "source"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/InputReference"
+            },
+            {
+              "$ref": "#/$defs/NodeReference"
+            },
+            {
+              "$ref": "#/$defs/RevisionReference"
+            }
+          ],
+          "title": "Value Ref"
+        },
+        "operator": {
+          "const": "eq",
+          "title": "Operator",
+          "type": "string"
+        },
+        "expected": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            }
+          ],
+          "title": "Expected"
+        },
+        "revision_region_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision Region Id"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "value_ref",
+        "operator",
+        "expected"
+      ],
+      "title": "ConditionNodeSpec",
+      "type": "object"
+    },
+    "EdgeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "branch": {
+          "enum": [
+            "next",
+            "pass",
+            "revise",
+            "reject",
+            "feedback"
+          ],
+          "title": "Branch",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target",
+        "branch"
+      ],
+      "title": "EdgeSpec",
+      "type": "object"
+    },
+    "EndNodeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "end",
+          "title": "Type",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "success",
+            "failure"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "result_ref": {
+          "discriminator": {
+            "mapping": {
+              "input": "#/$defs/InputReference",
+              "node": "#/$defs/NodeReference",
+              "revision": "#/$defs/RevisionReference"
+            },
+            "propertyName": "source"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/InputReference"
+            },
+            {
+              "$ref": "#/$defs/NodeReference"
+            },
+            {
+              "$ref": "#/$defs/RevisionReference"
+            }
+          ],
+          "title": "Result Ref"
+        },
+        "delivery_region_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delivery Region Id"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "outcome",
+        "result_ref"
+      ],
+      "title": "EndNodeSpec",
+      "type": "object"
+    },
+    "ExecutionPolicySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "max_model_attempts": {
+          "default": 8,
+          "maximum": 32,
+          "minimum": 1,
+          "title": "Max Model Attempts",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 8,
+          "maximum": 32,
+          "minimum": 0,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        },
+        "timeout_seconds": {
+          "default": 60,
+          "maximum": 300,
+          "minimum": 1,
+          "title": "Timeout Seconds",
+          "type": "integer"
+        },
+        "tool_timeout_seconds": {
+          "default": 10,
+          "maximum": 300,
+          "minimum": 1,
+          "title": "Tool Timeout Seconds",
+          "type": "integer"
+        },
+        "protocol_retries": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Protocol Retries",
+          "type": "integer"
+        },
+        "require_approval": {
+          "title": "Require Approval",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "require_approval"
+      ],
+      "title": "ExecutionPolicySpec",
+      "type": "object"
+    },
+    "GenerateNodeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "agent",
+          "title": "Type",
+          "type": "string"
+        },
+        "role_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Role Id",
+          "type": "string"
+        },
+        "task": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Task",
+          "type": "string"
+        },
+        "inputs": {
+          "patternProperties": {
+            "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$": {
+              "discriminator": {
+                "mapping": {
+                  "input": "#/$defs/InputReference",
+                  "node": "#/$defs/NodeReference",
+                  "revision": "#/$defs/RevisionReference"
+                },
+                "propertyName": "source"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/InputReference"
+                },
+                {
+                  "$ref": "#/$defs/NodeReference"
+                },
+                {
+                  "$ref": "#/$defs/RevisionReference"
+                }
+              ]
+            }
+          },
+          "title": "Inputs",
+          "type": "object"
+        },
+        "tool_mode": {
+          "enum": [
+            "auto",
+            "off"
+          ],
+          "title": "Tool Mode",
+          "type": "string"
+        },
+        "operation": {
+          "const": "generate",
+          "title": "Operation",
+          "type": "string"
+        },
+        "output_schema_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Output Schema Id",
+          "type": "string"
+        },
+        "revision_region_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision Region Id"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "role_id",
+        "task",
+        "inputs",
+        "tool_mode",
+        "operation",
+        "output_schema_id"
+      ],
+      "title": "GenerateNodeSpec",
+      "type": "object"
+    },
+    "InputReference": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "items": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^[^*\\[\\]{}]+$",
+                "type": "string"
+              },
+              {
+                "maximum": 1023,
+                "minimum": 0,
+                "type": "integer"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "title": "Path",
+          "type": "array"
+        },
+        "projection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArrayProjectionSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source": {
+          "const": "input",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "source"
+      ],
+      "title": "InputReference",
+      "type": "object"
+    },
+    "IntegerSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "integer",
+          "title": "Type",
+          "type": "string"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "IntegerSchema",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "LiteralArgument": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "const": "literal",
+          "title": "Source",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/JsonValue"
+        }
+      },
+      "required": [
+        "source",
+        "value"
+      ],
+      "title": "LiteralArgument",
+      "type": "object"
+    },
+    "NodeReference": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "items": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^[^*\\[\\]{}]+$",
+                "type": "string"
+              },
+              {
+                "maximum": 1023,
+                "minimum": 0,
+                "type": "integer"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "title": "Path",
+          "type": "array"
+        },
+        "projection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArrayProjectionSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source": {
+          "const": "node",
+          "title": "Source",
+          "type": "string"
+        },
+        "node_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Node Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "source",
+        "node_id"
+      ],
+      "title": "NodeReference",
+      "type": "object"
+    },
+    "NumberSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "number",
+          "title": "Type",
+          "type": "string"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "NumberSchema",
+      "type": "object"
+    },
+    "ObjectSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "object",
+          "title": "Type",
+          "type": "string"
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "discriminator": {
+              "mapping": {
+                "array": "#/$defs/ArraySchema",
+                "boolean": "#/$defs/BooleanSchema",
+                "integer": "#/$defs/IntegerSchema",
+                "number": "#/$defs/NumberSchema",
+                "object": "#/$defs/ObjectSchema",
+                "string": "#/$defs/StringSchema"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ObjectSchema"
+              },
+              {
+                "$ref": "#/$defs/ArraySchema"
+              },
+              {
+                "$ref": "#/$defs/StringSchema"
+              },
+              {
+                "$ref": "#/$defs/IntegerSchema"
+              },
+              {
+                "$ref": "#/$defs/NumberSchema"
+              },
+              {
+                "$ref": "#/$defs/BooleanSchema"
+              }
+            ]
+          },
+          "title": "Properties"
+        },
+        "required": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required",
+          "type": "array"
+        },
+        "additionalProperties": {
+          "const": false,
+          "default": false,
+          "title": "Additionalproperties",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "properties"
+      ],
+      "title": "ObjectSchema",
+      "type": "object"
+    },
+    "ReviewNodeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "agent",
+          "title": "Type",
+          "type": "string"
+        },
+        "role_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Role Id",
+          "type": "string"
+        },
+        "task": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Task",
+          "type": "string"
+        },
+        "inputs": {
+          "patternProperties": {
+            "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$": {
+              "discriminator": {
+                "mapping": {
+                  "input": "#/$defs/InputReference",
+                  "node": "#/$defs/NodeReference",
+                  "revision": "#/$defs/RevisionReference"
+                },
+                "propertyName": "source"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/InputReference"
+                },
+                {
+                  "$ref": "#/$defs/NodeReference"
+                },
+                {
+                  "$ref": "#/$defs/RevisionReference"
+                }
+              ]
+            }
+          },
+          "title": "Inputs",
+          "type": "object"
+        },
+        "tool_mode": {
+          "enum": [
+            "auto",
+            "off"
+          ],
+          "title": "Tool Mode",
+          "type": "string"
+        },
+        "operation": {
+          "const": "review",
+          "title": "Operation",
+          "type": "string"
+        },
+        "output_schema_id": {
+          "const": "platform.review_result.v1",
+          "title": "Output Schema Id",
+          "type": "string"
+        },
+        "revision_region_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Revision Region Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "role_id",
+        "task",
+        "inputs",
+        "tool_mode",
+        "operation",
+        "output_schema_id",
+        "revision_region_id"
+      ],
+      "title": "ReviewNodeSpec",
+      "type": "object"
+    },
+    "RevisionReference": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "items": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^[^*\\[\\]{}]+$",
+                "type": "string"
+              },
+              {
+                "maximum": 1023,
+                "minimum": 0,
+                "type": "integer"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "title": "Path",
+          "type": "array"
+        },
+        "projection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArrayProjectionSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source": {
+          "const": "revision",
+          "title": "Source",
+          "type": "string"
+        },
+        "region_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Region Id",
+          "type": "string"
+        },
+        "slot": {
+          "enum": [
+            "candidate",
+            "feedback",
+            "approved_candidate"
+          ],
+          "title": "Slot",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "source",
+        "region_id",
+        "slot"
+      ],
+      "title": "RevisionReference",
+      "type": "object"
+    },
+    "RevisionRegionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "candidate_ref": {
+          "$ref": "#/$defs/NodeReference"
+        },
+        "review_node_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Review Node Id",
+          "type": "string"
+        },
+        "route_node_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Route Node Id",
+          "type": "string"
+        },
+        "revision_node_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Revision Node Id",
+          "type": "string"
+        },
+        "feedback_edge_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Feedback Edge Id",
+          "type": "string"
+        },
+        "max_revisions": {
+          "default": 1,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Max Revisions",
+          "type": "integer"
+        },
+        "review_instruction": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Review Instruction",
+          "type": "string"
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/SumLteCheckSpec"
+          },
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "candidate_ref",
+        "review_node_id",
+        "route_node_id",
+        "revision_node_id",
+        "feedback_edge_id",
+        "review_instruction",
+        "checks"
+      ],
+      "title": "RevisionRegionSpec",
+      "type": "object"
+    },
+    "RoleSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "model_profile": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Model Profile",
+          "type": "string"
+        },
+        "prompt": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Prompt",
+          "type": "string"
+        },
+        "max_context_chars": {
+          "default": 24000,
+          "maximum": 64000,
+          "minimum": 1,
+          "title": "Max Context Chars",
+          "type": "integer"
+        },
+        "allowed_tools": {
+          "items": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+            "type": "string"
+          },
+          "title": "Allowed Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "model_profile",
+        "prompt"
+      ],
+      "title": "RoleSpec",
+      "type": "object"
+    },
+    "StartNodeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "start",
+          "title": "Type",
+          "type": "string"
+        },
+        "input_schema_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Input Schema Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "input_schema_id"
+      ],
+      "title": "StartNodeSpec",
+      "type": "object"
+    },
+    "StringSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "default": {
+          "$ref": "#/$defs/JsonValue",
+          "default": null
+        },
+        "enum": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enum"
+        },
+        "type": {
+          "const": "string",
+          "title": "Type",
+          "type": "string"
+        },
+        "minLength": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Minlength",
+          "type": "integer"
+        },
+        "maxLength": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maxlength"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "StringSchema",
+      "type": "object"
+    },
+    "SumLteCheckSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "sum_lte",
+          "title": "Kind",
+          "type": "string"
+        },
+        "candidate_items_path": {
+          "items": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^[^*\\[\\]{}]+$",
+                "type": "string"
+              },
+              {
+                "maximum": 1023,
+                "minimum": 0,
+                "type": "integer"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "title": "Candidate Items Path",
+          "type": "array"
+        },
+        "value_path": {
+          "items": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^[^*\\[\\]{}]+$",
+                "type": "string"
+              },
+              {
+                "maximum": 1023,
+                "minimum": 0,
+                "type": "integer"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "title": "Value Path",
+          "type": "array"
+        },
+        "reported_total_path": {
+          "items": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^[^*\\[\\]{}]+$",
+                "type": "string"
+              },
+              {
+                "maximum": 1023,
+                "minimum": 0,
+                "type": "integer"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "title": "Reported Total Path",
+          "type": "array"
+        },
+        "limit_ref": {
+          "discriminator": {
+            "mapping": {
+              "input": "#/$defs/InputReference",
+              "node": "#/$defs/NodeReference",
+              "revision": "#/$defs/RevisionReference"
+            },
+            "propertyName": "source"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/InputReference"
+            },
+            {
+              "$ref": "#/$defs/NodeReference"
+            },
+            {
+              "$ref": "#/$defs/RevisionReference"
+            }
+          ],
+          "title": "Limit Ref"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "candidate_items_path",
+        "value_path",
+        "reported_total_path",
+        "limit_ref",
+        "required"
+      ],
+      "title": "SumLteCheckSpec",
+      "type": "object"
+    },
+    "ToolBindingSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "tool_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Tool Id",
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Version",
+          "type": "string"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tool_id",
+        "version",
+        "enabled"
+      ],
+      "title": "ToolBindingSpec",
+      "type": "object"
+    },
+    "ToolNodeSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "const": "tool",
+          "title": "Type",
+          "type": "string"
+        },
+        "tool_id": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Tool Id",
+          "type": "string"
+        },
+        "arguments": {
+          "patternProperties": {
+            "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$": {
+              "discriminator": {
+                "mapping": {
+                  "input": "#/$defs/InputReference",
+                  "literal": "#/$defs/LiteralArgument",
+                  "node": "#/$defs/NodeReference",
+                  "revision": "#/$defs/RevisionReference"
+                },
+                "propertyName": "source"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/InputReference"
+                },
+                {
+                  "$ref": "#/$defs/NodeReference"
+                },
+                {
+                  "$ref": "#/$defs/RevisionReference"
+                },
+                {
+                  "$ref": "#/$defs/LiteralArgument"
+                }
+              ]
+            }
+          },
+          "title": "Arguments",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type",
+        "tool_id",
+        "arguments"
+      ],
+      "title": "ToolNodeSpec",
+      "type": "object"
+    },
+    "WorkflowSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "workflow_schema_version": {
+          "const": "1",
+          "title": "Workflow Schema Version",
+          "type": "string"
+        },
+        "entry_node": {
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$",
+          "title": "Entry Node",
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "agent": {
+                  "discriminator": {
+                    "mapping": {
+                      "generate": "#/$defs/GenerateNodeSpec",
+                      "review": "#/$defs/ReviewNodeSpec"
+                    },
+                    "propertyName": "operation"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/GenerateNodeSpec"
+                    },
+                    {
+                      "$ref": "#/$defs/ReviewNodeSpec"
+                    }
+                  ]
+                },
+                "condition": "#/$defs/ConditionNodeSpec",
+                "end": "#/$defs/EndNodeSpec",
+                "start": "#/$defs/StartNodeSpec",
+                "tool": "#/$defs/ToolNodeSpec"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/StartNodeSpec"
+              },
+              {
+                "discriminator": {
+                  "mapping": {
+                    "generate": "#/$defs/GenerateNodeSpec",
+                    "review": "#/$defs/ReviewNodeSpec"
+                  },
+                  "propertyName": "operation"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/GenerateNodeSpec"
+                  },
+                  {
+                    "$ref": "#/$defs/ReviewNodeSpec"
+                  }
+                ]
+              },
+              {
+                "$ref": "#/$defs/ToolNodeSpec"
+              },
+              {
+                "$ref": "#/$defs/ConditionNodeSpec"
+              },
+              {
+                "$ref": "#/$defs/EndNodeSpec"
+              }
+            ]
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Nodes",
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/EdgeSpec"
+          },
+          "maxItems": 128,
+          "title": "Edges",
+          "type": "array"
+        },
+        "revision_regions": {
+          "items": {
+            "$ref": "#/$defs/RevisionRegionSpec"
+          },
+          "title": "Revision Regions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "workflow_schema_version",
+        "entry_node",
+        "nodes",
+        "edges",
+        "revision_regions"
+      ],
+      "title": "WorkflowSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "app_schema_version": {
+      "const": "1",
+      "title": "App Schema Version",
+      "type": "string"
+    },
+    "roles": {
+      "items": {
+        "$ref": "#/$defs/RoleSpec"
+      },
+      "title": "Roles",
+      "type": "array"
+    },
+    "schemas": {
+      "patternProperties": {
+        "^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$": {
+          "$ref": "#/$defs/ObjectSchema"
+        }
+      },
+      "title": "Schemas",
+      "type": "object"
+    },
+    "tools_schema_version": {
+      "const": "1",
+      "title": "Tools Schema Version",
+      "type": "string"
+    },
+    "tool_bindings": {
+      "items": {
+        "$ref": "#/$defs/ToolBindingSpec"
+      },
+      "title": "Tool Bindings",
+      "type": "array"
+    },
+    "workflow": {
+      "$ref": "#/$defs/WorkflowSpec"
+    },
+    "execution": {
+      "$ref": "#/$defs/ExecutionPolicySpec"
+    }
+  },
+  "required": [
+    "app_schema_version",
+    "roles",
+    "schemas",
+    "tools_schema_version",
+    "tool_bindings",
+    "workflow",
+    "execution"
+  ],
+  "title": "AppConfigSpec",
+  "type": "object"
+}

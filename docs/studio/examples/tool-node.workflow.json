@@ -1,0 +1,288 @@
+{
+  "format_version": "1",
+  "kind": "agent-harness-workflow-app",
+  "application": {
+    "name": "工具节点 · 学习方案助手",
+    "description": "工具节点固定查示例题库，Agent 使用结果并按授权计算时长；未配置独立审核。正式目标格式，尚未由当前 Python 运行时实现。",
+    "config": {
+      "app_schema_version": "1",
+      "roles": [
+        {
+          "id": "analyst",
+          "name": "需求分析员",
+          "model_profile": "default",
+          "prompt": "根据明确提供的学习主题、基础与时间约束，整理学习目标和薄弱点。按本步骤输出 Schema 返回 JSON。",
+          "max_context_chars": 24000,
+          "allowed_tools": []
+        },
+        {
+          "id": "planner",
+          "name": "学习规划师",
+          "model_profile": "default",
+          "prompt": "根据任务与输入数据生成学习安排，包含讲解、练习和回顾，使用明确的整数分钟。收到反馈时保留原始用户约束并修订候选。",
+          "max_context_chars": 24000,
+          "allowed_tools": [
+            "question_bank",
+            "sum_minutes"
+          ]
+        },
+        {
+          "id": "reviewer",
+          "name": "独立审核员",
+          "model_profile": "default",
+          "prompt": "独立检查精确候选的知识正确性、约束满足与任务完成情况。按平台审核协议给出判断与真实原文依据。",
+          "max_context_chars": 24000,
+          "allowed_tools": []
+        }
+      ],
+      "schemas": {
+        "task_input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "topic": {
+              "type": "string",
+              "title": "学习主题",
+              "minLength": 1,
+              "maxLength": 500,
+              "default": "分数加减法"
+            },
+            "level": {
+              "type": "string",
+              "title": "当前基础",
+              "minLength": 1,
+              "maxLength": 2000,
+              "default": "会算简单分数，但通分容易出错"
+            },
+            "duration": {
+              "type": "integer",
+              "title": "可用时间（分钟）",
+              "minimum": 1,
+              "maximum": 300,
+              "default": 15
+            }
+          },
+          "required": [
+            "topic",
+            "level",
+            "duration"
+          ]
+        },
+        "analysis_output": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "goal": {
+              "type": "string",
+              "minLength": 1
+            },
+            "focus": {
+              "type": "string",
+              "minLength": 1
+            },
+            "duration": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "goal",
+            "focus",
+            "duration"
+          ]
+        },
+        "learning_plan": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "topic": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sections": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 300
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "minutes",
+                  "content"
+                ]
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6000
+            }
+          },
+          "required": [
+            "topic",
+            "sections",
+            "total"
+          ]
+        }
+      },
+      "workflow": {
+        "workflow_schema_version": "1",
+        "entry_node": "start",
+        "nodes": [
+          {
+            "id": "start",
+            "type": "start",
+            "name": "用户输入",
+            "input_schema_id": "task_input"
+          },
+          {
+            "id": "bank",
+            "type": "tool",
+            "name": "查询示例题库",
+            "tool_id": "question_bank",
+            "arguments": {
+              "topic": {
+                "source": "input",
+                "path": [
+                  "topic"
+                ]
+              },
+              "limit": {
+                "source": "literal",
+                "value": 3
+              }
+            }
+          },
+          {
+            "id": "generate",
+            "type": "agent",
+            "name": "生成学习方案",
+            "role_id": "planner",
+            "operation": "generate",
+            "output_schema_id": "learning_plan",
+            "task": "参考显式工具节点返回的题目安排学习，并按授权调用时长计算工具。",
+            "inputs": {
+              "topic": {
+                "source": "input",
+                "path": [
+                  "topic"
+                ]
+              },
+              "duration": {
+                "source": "input",
+                "path": [
+                  "duration"
+                ]
+              },
+              "questionBank": {
+                "source": "node",
+                "node_id": "bank",
+                "path": []
+              }
+            },
+            "tool_mode": "auto"
+          },
+          {
+            "id": "success",
+            "type": "end",
+            "name": "交付学习方案",
+            "outcome": "success",
+            "result_ref": {
+              "source": "node",
+              "node_id": "generate",
+              "path": []
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "t1",
+            "source": "start",
+            "target": "bank",
+            "branch": "next"
+          },
+          {
+            "id": "t2",
+            "source": "bank",
+            "target": "generate",
+            "branch": "next"
+          },
+          {
+            "id": "t3",
+            "source": "generate",
+            "target": "success",
+            "branch": "next"
+          }
+        ],
+        "revision_regions": []
+      },
+      "execution": {
+        "max_model_attempts": 8,
+        "timeout_seconds": 60,
+        "protocol_retries": 0,
+        "require_approval": false,
+        "max_tool_calls": 8,
+        "tool_timeout_seconds": 10
+      },
+      "tools_schema_version": "1",
+      "tool_bindings": [
+        {
+          "tool_id": "question_bank",
+          "version": "1",
+          "enabled": true
+        },
+        {
+          "tool_id": "sum_minutes",
+          "version": "1",
+          "enabled": true
+        },
+        {
+          "tool_id": "text_stats",
+          "version": "1",
+          "enabled": true
+        }
+      ]
+    },
+    "editor_layout": {
+      "nodes": {
+        "start": {
+          "x": 40,
+          "y": 100
+        },
+        "bank": {
+          "x": 300,
+          "y": 100
+        },
+        "generate": {
+          "x": 560,
+          "y": 100
+        },
+        "success": {
+          "x": 560,
+          "y": 350
+        }
+      },
+      "viewport": {
+        "x": 20,
+        "y": 20,
+        "zoom": 1
+      }
+    }
+  }
+}

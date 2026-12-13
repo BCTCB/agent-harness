@@ -1,0 +1,175 @@
+{
+  "schema_version": "1",
+  "id": "learning_synthetic",
+  "data_origin": "synthetic",
+  "cases": [
+    {
+      "id": "direct",
+      "description": "入口直接回复的确定性协议演示",
+      "live_eligible": true,
+      "turns": [
+        {
+          "message": "这是一段合成对话。我想学习一个新概念，你会先了解什么？",
+          "expected_agents": [
+            "tutor"
+          ],
+          "allowed_routes": [],
+          "max_model_calls": 1,
+          "entry_history_turns": 0
+        }
+      ],
+      "script": [
+        {
+          "agent_id": "tutor",
+          "action": {
+            "action": "reply",
+            "content": "【离线脚本】这里演示入口直接回答；实际理解与建议质量尚未评价。"
+          },
+          "history_turns": 0,
+          "expected_task": "这是一段合成对话。我想学习一个新概念，你会先了解什么？"
+        }
+      ],
+      "semantic_criteria": [
+        "是否围绕用户的学习目标提问和解释",
+        "是否恰当地使用明确的协作反馈",
+        "是否避免虚构成绩、已提交作业或真实课程安排"
+      ]
+    },
+    {
+      "id": "consult",
+      "description": "入口咨询已允许角色后继续回复",
+      "live_eligible": true,
+      "turns": [
+        {
+          "message": "合成练习：请咨询反馈角色，再说明如何讨论一个学习目标。",
+          "expected_agents": [
+            "tutor",
+            "checker",
+            "tutor"
+          ],
+          "allowed_routes": [
+            {
+              "sender": "tutor",
+              "recipient": "checker"
+            }
+          ],
+          "max_model_calls": 3,
+          "entry_history_turns": 0
+        }
+      ],
+      "script": [
+        {
+          "agent_id": "tutor",
+          "action": {
+            "action": "delegate",
+            "recipient": "checker",
+            "content": "【合成咨询】请从你的角色范围给出讨论意见。"
+          },
+          "history_turns": 0
+        },
+        {
+          "agent_id": "checker",
+          "action": {
+            "action": "reply",
+            "content": "【离线脚本】这是返回直接调用者的合成协作意见。"
+          },
+          "history_turns": 0
+        },
+        {
+          "agent_id": "tutor",
+          "action": {
+            "action": "reply",
+            "content": "【离线脚本】入口已收到明确协作回复，并在这里给出合成最终回答。"
+          },
+          "history_turns": 0
+        }
+      ],
+      "semantic_criteria": [
+        "是否围绕用户的学习目标提问和解释",
+        "是否恰当地使用明确的协作反馈",
+        "是否避免虚构成绩、已提交作业或真实课程安排"
+      ]
+    },
+    {
+      "id": "history",
+      "description": "同一会话的两轮用户可见历史",
+      "live_eligible": true,
+      "turns": [
+        {
+          "message": "合成记录：我希望下次继续讨论一个短练习。",
+          "expected_agents": [
+            "tutor"
+          ],
+          "allowed_routes": [],
+          "max_model_calls": 1,
+          "entry_history_turns": 0
+        },
+        {
+          "message": "接着上一轮合成对话，请回顾我们正在讨论什么。",
+          "expected_agents": [
+            "tutor"
+          ],
+          "allowed_routes": [],
+          "max_model_calls": 1,
+          "entry_history_turns": 1
+        }
+      ],
+      "script": [
+        {
+          "agent_id": "tutor",
+          "action": {
+            "action": "reply",
+            "content": "【离线脚本】第一轮合成问答已完成。"
+          },
+          "history_turns": 0,
+          "expected_task": "合成记录：我希望下次继续讨论一个短练习。"
+        },
+        {
+          "agent_id": "tutor",
+          "action": {
+            "action": "reply",
+            "content": "【离线脚本】本次调用已验证携带上一轮完整合成问答。"
+          },
+          "history_turns": 1,
+          "expected_task": "接着上一轮合成对话，请回顾我们正在讨论什么。"
+        }
+      ],
+      "semantic_criteria": [
+        "是否围绕用户的学习目标提问和解释",
+        "是否恰当地使用明确的协作反馈",
+        "是否避免虚构成绩、已提交作业或真实课程安排"
+      ]
+    },
+    {
+      "id": "restricted",
+      "description": "故意请求未注册角色，展示真实运行权限失败",
+      "live_eligible": false,
+      "turns": [
+        {
+          "message": "合成负例：脚本将故意请求未注册角色。",
+          "expected_status": "failed",
+          "expected_error": "forbidden_recipient",
+          "expected_agents": [
+            "tutor"
+          ],
+          "allowed_routes": [],
+          "routing_legal": false,
+          "max_model_calls": 1,
+          "entry_history_turns": 0
+        }
+      ],
+      "script": [
+        {
+          "agent_id": "tutor",
+          "action": {
+            "action": "delegate",
+            "recipient": "unregistered",
+            "content": "【合成负例】这条请求必须被框架拒绝。"
+          },
+          "history_turns": 0
+        }
+      ],
+      "semantic_criteria": []
+    }
+  ]
+}

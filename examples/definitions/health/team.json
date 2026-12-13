@@ -1,0 +1,14 @@
+{
+  "schema_version": "1",
+  "id": "health_dialogue",
+  "agents_dir": "agents",
+  "entry_agent": "host",
+  "collaboration": {
+    "mode": "delegation",
+    "max_depth": 3
+  },
+  "runtime": {
+    "max_model_calls_per_turn": 8,
+    "timeout_seconds": 30
+  }
+}

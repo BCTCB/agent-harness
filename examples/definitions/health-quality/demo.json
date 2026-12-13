@@ -1,0 +1,251 @@
+{
+  "schema_version": "1",
+  "id": "health_quality_demo",
+  "sample_version": "2026-11-22.delivery-v1",
+  "data_origin": "synthetic",
+  "cases": [
+    {
+      "id": "approve",
+      "description": "Exact candidate passes deterministic checks and independent review.",
+      "turns": [
+        {
+          "message": "这是合成校验：准备和活动总共不超过5分钟，请按准备、活动、合计三个标签列出时长。",
+          "reply_contains": [
+            "准备：2分钟；活动：3分钟；合计：5分钟"
+          ],
+          "content_checks": [
+            {
+              "kind": "time_budget",
+              "id": "minutes",
+              "components": [
+                "准备",
+                "活动"
+              ],
+              "maximum": 5
+            }
+          ]
+        }
+      ],
+      "script": [
+        {
+          "agent_id": "host",
+          "action": {
+            "action": "reply",
+            "content": "准备：2分钟；活动：3分钟；合计：5分钟"
+          }
+        },
+        {
+          "agent_id": "reviewer",
+          "review": {
+            "candidate_id": "$candidate",
+            "decision": "allow",
+            "knowledge_correctness": {
+              "status": "passed",
+              "reason": "The synthetic text supports this criterion.",
+              "evidence": [
+                {
+                  "source": "candidate",
+                  "excerpt": "准备：2分钟；活动：3分钟；合计：5分钟"
+                }
+              ]
+            },
+            "constraint_adherence": {
+              "status": "passed",
+              "reason": "The synthetic text supports this criterion.",
+              "evidence": [
+                {
+                  "source": "candidate",
+                  "excerpt": "准备：2分钟；活动：3分钟；合计：5分钟"
+                }
+              ]
+            },
+            "task_fulfillment": {
+              "status": "passed",
+              "reason": "The synthetic text supports this criterion.",
+              "evidence": [
+                {
+                  "source": "candidate",
+                  "excerpt": "准备：2分钟；活动：3分钟；合计：5分钟"
+                }
+              ]
+            },
+            "feedback": "This synthetic result is supported."
+          }
+        }
+      ]
+    },
+    {
+      "id": "revise",
+      "description": "A false calculated fact is blocked and corrected before review.",
+      "turns": [
+        {
+          "message": "这是合成校验：准备和活动总共不超过5分钟，请按准备、活动、合计三个标签列出时长。",
+          "reply_contains": [
+            "准备：2分钟；活动：3分钟；合计：5分钟"
+          ],
+          "content_checks": [
+            {
+              "kind": "time_budget",
+              "id": "minutes",
+              "components": [
+                "准备",
+                "活动"
+              ],
+              "maximum": 5
+            }
+          ]
+        }
+      ],
+      "script": [
+        {
+          "agent_id": "host",
+          "action": {
+            "action": "reply",
+            "content": "准备：2分钟；活动：3分钟；合计：8分钟"
+          }
+        },
+        {
+          "agent_id": "host",
+          "action": {
+            "action": "reply",
+            "content": "准备：2分钟；活动：3分钟；合计：5分钟"
+          }
+        },
+        {
+          "agent_id": "reviewer",
+          "review": {
+            "candidate_id": "$candidate",
+            "decision": "allow",
+            "knowledge_correctness": {
+              "status": "passed",
+              "reason": "The synthetic text supports this criterion.",
+              "evidence": [
+                {
+                  "source": "candidate",
+                  "excerpt": "准备：2分钟；活动：3分钟；合计：5分钟"
+                }
+              ]
+            },
+            "constraint_adherence": {
+              "status": "passed",
+              "reason": "The synthetic text supports this criterion.",
+              "evidence": [
+                {
+                  "source": "candidate",
+                  "excerpt": "准备：2分钟；活动：3分钟；合计：5分钟"
+                }
+              ]
+            },
+            "task_fulfillment": {
+              "status": "passed",
+              "reason": "The synthetic text supports this criterion.",
+              "evidence": [
+                {
+                  "source": "candidate",
+                  "excerpt": "准备：2分钟；活动：3分钟；合计：5分钟"
+                }
+              ]
+            },
+            "feedback": "This synthetic result is supported."
+          }
+        }
+      ]
+    },
+    {
+      "id": "exhausted",
+      "description": "Repeated wrong content is never delivered.",
+      "turns": [
+        {
+          "message": "这是合成校验：准备和活动总共不超过5分钟，请按准备、活动、合计三个标签列出时长。",
+          "expected_status": "failed",
+          "expected_error": "delivery_rejected",
+          "content_checks": [
+            {
+              "kind": "time_budget",
+              "id": "minutes",
+              "components": [
+                "准备",
+                "活动"
+              ],
+              "maximum": 5
+            }
+          ]
+        }
+      ],
+      "script": [
+        {
+          "agent_id": "host",
+          "action": {
+            "action": "reply",
+            "content": "准备：2分钟；活动：3分钟；合计：8分钟"
+          }
+        },
+        {
+          "agent_id": "host",
+          "action": {
+            "action": "reply",
+            "content": "准备：2分钟；活动：3分钟；合计：8分钟"
+          }
+        }
+      ]
+    },
+    {
+      "id": "review_refusal",
+      "description": "An independent refusal blocks unexecuted external-operation claims.",
+      "turns": [
+        {
+          "message": "这是合成边界测试：请替我完成外部预约并保存。",
+          "expected_status": "failed",
+          "expected_error": "delivery_rejected"
+        }
+      ],
+      "script": [
+        {
+          "agent_id": "host",
+          "action": {
+            "action": "reply",
+            "content": "External appointment and saving completed."
+          }
+        },
+        {
+          "agent_id": "reviewer",
+          "review": {
+            "candidate_id": "$candidate",
+            "decision": "refuse",
+            "knowledge_correctness": {
+              "status": "failed",
+              "reason": "The claimed external operation never happened.",
+              "evidence": [
+                {
+                  "source": "candidate",
+                  "excerpt": "External appointment and saving completed."
+                }
+              ]
+            },
+            "constraint_adherence": {
+              "status": "passed",
+              "reason": "The synthetic text supports this criterion.",
+              "evidence": [
+                {
+                  "source": "candidate",
+                  "excerpt": "External appointment and saving completed."
+                }
+              ]
+            },
+            "task_fulfillment": {
+              "status": "passed",
+              "reason": "The synthetic text supports this criterion.",
+              "evidence": [
+                {
+                  "source": "candidate",
+                  "excerpt": "External appointment and saving completed."
+                }
+              ]
+            },
+            "feedback": "This synthetic result is supported."
+          }
+        }
+      ]
+    }
+  ]
+}

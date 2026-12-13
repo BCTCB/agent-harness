@@ -6,9 +6,20 @@ build-backend = "setuptools.build_meta"
 name = "agent-harness"
 version = "0.1.0"
 readme = "README.md"
-description = "Configurable generation, tool execution and independent review for business agents"
+description = "Definition-driven multi-agent conversations, authorized tools and independent review"
 requires-python = ">=3.10"
 dependencies = ["httpx>=0.28,<1", "pydantic>=2.7,<3", "langfuse==4.18.0"]
 
+[project.optional-dependencies]
+workflow = ["jsonschema==4.26.0"]
+studio = ["jsonschema==4.26.0", "psycopg[binary]==3.3.10", "psycopg-pool==3.3.4"]
+
+[project.scripts]
+agent-harness = "agent_harness.cli.commands:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"agent_harness.conversation" = ["schemas/*.json"]
+"agent_harness.workflow" = ["schemas/*.json"]

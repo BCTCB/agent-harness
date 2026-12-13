@@ -1,4 +1,4 @@
-本方案面向 Agent Harness 的下一阶段建设，修订日期为 2026-11-18。当前明确的目标是：用户提前在指定目录写入结构化 Agent 定义，定义包含 Prompt、协作规则、上下文和其他运行设置；项目初始化时读取并验证定义，由 Agent Factory 创建实例，再通过通用运行时进行多 Agent 对话。CLI 为首个交互入口，健康管理作为可替换的示例配置。本文取代之前以纯 Prompt 文件或具体健康业务模块为中心的设计。新增命令、模块和接口均为拟实现内容。
+本方案面向 Agent Harness 的下一阶段建设，修订日期为 2026-11-18。当前明确的目标是：用户提前在指定目录写入结构化 Agent 定义，定义包含 Prompt、协作规则、上下文和其他运行设置；项目初始化时读取并验证定义，由 Agent Factory 创建实例，再通过通用运行时进行多 Agent 对话。CLI 为首个交互入口，健康管理作为可替换的示例配置。本文取代之前以纯 Prompt 文件或具体健康业务模块为中心的设计。第 01–10 步现已实现；本次收口日期为 2026-11-19。下文示意以实际接口文档和阶段状态记录为准，在线语义质量尚未评估。
 
 **1. 交付目标：** 用相同运行代码，通过更换声明式定义包，运行不同主题、角色组合和协作策略的对话。
 
@@ -40,10 +40,10 @@ definitions/
     team.json
     agents/
       tutor.agent.json
-      reviewer.agent.json
+      checker.agent.json
     prompts/
       tutor.md
-      reviewer.md
+      checker.md
 schemas/
   agent.schema.json
   team.schema.json
@@ -125,7 +125,7 @@ SpecCompiler 生成不可变的 ResolvedAgentSpec 和 ResolvedTeamSpec，包含�
 
 **5. Agent Factory：** 负责把验证后的定义装配成统一 Agent 实例。
 
-Factory.create(resolved_spec, runtime_services) 返回包含角色 ID、实例 ID、Prompt、模型客户端引用、上下文策略及协作权限的 AgentRunner。不同角色不对应不同 Python 子类。
+`await AgentFactory.create(resolved_spec, runtime_services)` 返回包含角色 ID、实例 ID、Prompt、模型客户端引用、上下文策略及协作权限的 AgentRunner。不同角色不对应不同 Python 子类。
 
 Factory 不通过模型生成角色，不解释健康业务，不负责决定对话中何时咨询谁。共享模型客户端与连接池不共享角色上下文。AgentRegistry 按当前会话的 agent_id 提供查找，并管理实例释放。
 
@@ -161,38 +161,35 @@ Prompt 负责指导具体协作策略，结构化配置提供其可执行边界�
 | Langfuse | 保留可选追踪，补充内容采集过滤 |
 | 169 项离线测试及隔离安装验收 | 作为不回退的现有能力基线 |
 
-新增对话运行不把所有角色强制变成 DialogueAgent 或 ReviewAgent，也不修改现有 ReAct 动作格式。原有 AgentPair 仍执行确定性双审核门控，新 delegation 模式的 reviewer 角色提供建议。若以后需要声明式强制审核流程，应以明确运行策略实现并加入 Schema，不能只凭角色名宣称已审核。
+新增对话运行不把所有角色强制变成 DialogueAgent 或 ReviewAgent，也不修改现有 ReAct 动作格式。原有 AgentPair 保留。
+2026-11-22已按显式运行策略实现可选 TeamSpec.delivery 并加入 Schema：计算检查和独立内容审核通过后才交付，
+有限修订共享原预算与期限。未配置该策略的 reviewer 仍提供普通建议，不能只凭角色名宣称已审核。
 
 **8. 模块组织：** 一个通用发行包加独立的定义数据包即可支撑初期目标。
 
 ```text
 src/agent_harness/
-  providers.py / gemini.py / deepseek.py   复用
-  pipeline.py / react.py / tools.py        保留兼容
+  providers/                 模型接口、供应商选择与适配
+  review/                    原双角色审核流程及配置
+  react/                     工具调用循环与响应结构
+  tools/                     工具契约和授权注册
+  observability/             追踪、诊断、进度与草稿回调
   conversation/
-    specs.py                              AgentSpec / TeamSpec 严格类型
-    loader.py                             目录、JSON、Prompt 引用加载
-    validation.py                         跨文件及协作图校验
-    compiler.py                           解析与快照生成
-    factory.py                            定义到实例
-    registry.py                           实例查找与生命周期
-    agent.py                              通用 AgentRunner
-    messages.py                           动作与消息模型
-    runtime.py                            调度、预算与调用栈
-    context.py                            按声明构建上下文
-    sessions.py                           会话保存恢复
-    events.py                             通用事件
-  cli/
-    __main__.py
-    commands.py
-    chat.py
-    rendering.py
-schemas/                                  导出的格式规范
-examples/definitions/                     健康、学习等示例定义包
-tests/
+    definitions/             定义、加载、校验、编译与Schema导出
+    agents/                  Runner、Factory、Registry与上下文
+    execution/               对话运行、动作与严格输出适配
+    storage/                 会话、SQLite与快照
+    delivery/                交付审核和计算检查
+    evaluation/              评测、验收策略和请求账本
+    schemas/                 包内生成资源
+    events.py / errors.py    事件与错误契约
+  cli/                       原命令行入口
+schemas/                     供外部使用的生成Schema
+examples/definitions/        可替换的定义包
+tests/                      自动化测试
 ```
 
-核心不导入领域模块，也不判断具体角色名。用户定义包不包含任意 Python 执行逻辑；只引用已实现的通用能力。运行时所需 Schema 资源需要纳入 wheel，示例定义包通过源码包或独立目录交付；加载用户外部目录不依赖源码树路径。
+核心不导入领域模块，也不判断具体角色名。用户定义包不包含任意 Python 执行逻辑；只引用已实现的通用能力。运行时 Schema 资源已纳入 wheel，示例定义包通过源码包或独立目录交付；加载用户外部目录不依赖源码树路径。
 
 **9. 上下文与持久化：** 根据定义执行通用会话管理。
 
@@ -206,7 +203,7 @@ SQLite 可保存 sessions、definition_snapshots、agent_specs、turns、message
 
 **10. 预算与异常：** 所有角色共享每轮调用额度和期限。
 
-委托不重置 max_model_calls_per_turn，且受到 max_depth 限制。结构化权限、无效目标、格式错误、网络失败、超时和取消都有独立错误分类。首版不自动重试模型请求。
+委托不重置 max_model_calls_per_turn，且受到 max_depth 限制。结构化权限、无效目标、格式错误、网络失败、超时和取消都有独立错误分类。默认不自动重试模型请求。2026-11-22增加宿主显式选择的 protocol_retries=0–3，只恢复未执行的协议拒绝，每次消耗原预算、共享期限并保留独立失败记录；不重试权限、HTTP、网络、超时或存储错误，见[实际实现与验收](MODEL_FAILURE_DIAGNOSTICS.md)。
 
 预算耗尽时结束调度并明确本轮未完成，不能把中间协作者输出冒充入口角色的最终回复。Ctrl-C 取消当前轮次及子调用并返回 CLI；退出保留已保存会话。新模式预算与原有 AgentPair、ReAct 默认值分别配置。
 
@@ -235,7 +232,7 @@ validate 不调用模型，定位结构和引用错误；inspect 展示角色列
 
 **12. 场景示例：** 健康管理与学习辅导均为数据定义包。
 
-健康示例可以定义 host、advisor、reviewer，并声明各自 Prompt、可联系对象和上下文。学习示例可以定义 tutor 与 reviewer。具体 Agent 名称、数量、职责和允许的边由用户文件决定。
+健康示例可以定义 host、advisor、reviewer，并声明各自 Prompt、可联系对象和上下文。学习示例实际定义 tutor 与 checker。具体 Agent 名称、数量、职责和允许的边由用户文件决定。
 
 切换定义包可以比较主题、角色组合与协作策略，无需增加领域数据库、业务操作服务或专用 Python 子类。框架正确执行 Schema 不等于模型一定遵循自然语言要求，后者通过真实对话评测单独观察。
 
@@ -276,4 +273,6 @@ validate 不调用模型，定位结构和引用错误；inspect 展示角色列
 
 最终交付包括通用 Python 库及 CLI、版本化 Schema、AgentSpec 与 TeamSpec 示例、Factory、对话协作运行、会话存储、运行检查、测试与评测入口，以及 wheel 和源码包。
 
-本轮仅修订实现方案，现有代码仍为 0.1.0。
+发行包版本保持 0.1.0。最终 wheel 包含运行模块及生成 Schema；源码包包含 tests/fixtures、两个定义包、
+旧示例、全部 Markdown 文档及验收脚本。外部目录通过显式 --definition 获取，资源读取不依赖源码树。
+实际命令和扩展指南见 [PACKAGING.md](PACKAGING.md)，验收结果见 [TEST_REPORT.md](../TEST_REPORT.md)。

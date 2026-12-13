@@ -4,8 +4,8 @@ import unittest
 from unittest.mock import AsyncMock
 
 from agent_harness import AIProviderError, AgentPair, HarnessConfig
-from agent_harness.models import ReviewDecision
-from agent_harness.reviewer import INPUT_REVIEW_INSTRUCTION, REVIEW_INSTRUCTION, ReviewAgent
+from agent_harness.review.models import ReviewDecision
+from agent_harness.review.reviewer import INPUT_REVIEW_INSTRUCTION, REVIEW_INSTRUCTION, ReviewAgent
 
 
 def decision(**changes):

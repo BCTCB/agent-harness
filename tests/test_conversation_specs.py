@@ -11,8 +11,8 @@ import unittest
 from pydantic import ValidationError
 
 from agent_harness.conversation import AgentSpec, ResolvedAgentSpec, ResolvedTeamSpec, TeamSpec
-from agent_harness.conversation.export_schemas import definition_schemas, export_schemas
-from agent_harness.conversation.specs import DefinitionSource, FilePrompt, InlinePrompt
+from agent_harness.conversation.definitions.export_schemas import definition_schemas, export_schemas
+from agent_harness.conversation.definitions.specs import DefinitionSource, FilePrompt, InlinePrompt
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -261,7 +261,7 @@ class SchemaExportTests(unittest.TestCase):
 
     def test_schema_export_module_runs_outside_the_checkout(self):
         with tempfile.TemporaryDirectory() as directory:
-            command = [sys.executable, "-I", "-m", "agent_harness.conversation.export_schemas", "--output", "schemas"]
+            command = [sys.executable, "-I", "-m", "agent_harness.conversation.definitions.export_schemas", "--output", "schemas"]
             result = subprocess.run(command, cwd=directory, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             result = subprocess.run(command + ["--check"], cwd=directory, capture_output=True, text=True)

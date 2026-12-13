@@ -9,8 +9,8 @@ from pydantic import ValidationError
 
 from agent_harness import (AIProviderError, AgentPair, FallbackReplies, HarnessConfig,
                             InputReviewDecision, ReviewDecision, ReviewRules)
-from agent_harness.dialogue import DialogueAgent
-from agent_harness.reviewer import ReviewAgent
+from agent_harness.review.dialogue import DialogueAgent
+from agent_harness.review.reviewer import ReviewAgent
 
 
 def config():

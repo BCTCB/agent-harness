@@ -15,10 +15,10 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 
 from agent_harness import AgentPair, AIProviderError, Tool, ToolModel, ToolRegistry
 from agent_harness import observability as tracing
-from agent_harness.dialogue import DialogueAgent
-from agent_harness.gemini import GeminiClient, GeminiSettings
-from agent_harness.deepseek import DeepSeekClient, DeepSeekSettings
-from agent_harness.reviewer import ReviewAgent
+from agent_harness.review.dialogue import DialogueAgent
+from agent_harness.providers.gemini import GeminiClient, GeminiSettings
+from agent_harness.providers.deepseek import DeepSeekClient, DeepSeekSettings
+from agent_harness.review.reviewer import ReviewAgent
 
 
 def review(**changes):
@@ -59,6 +59,8 @@ class TraceTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.client.flush()
         self.exporter.clear()
+        # Existing content assertions remain intact under the now-explicit opt-in.
+        self.enterContext(patch.dict(os.environ, {"AGENT_HARNESS_CAPTURE_CONTENT": "true"}))
         self.enterContext(patch.object(tracing, "_client", self.client))
         self.enterContext(patch.object(tracing, "_initialized", True))
 

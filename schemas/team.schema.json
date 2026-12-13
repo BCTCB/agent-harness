@@ -1,5 +1,41 @@
 {
   "$defs": {
+    "DeliverySpec": {
+      "additionalProperties": false,
+      "properties": {
+        "reviewer_agent": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Reviewer Agent",
+          "type": "string"
+        },
+        "instruction": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Instruction",
+          "type": "string"
+        },
+        "max_revisions": {
+          "default": 1,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Max Revisions",
+          "type": "integer"
+        },
+        "fraction_equalities": {
+          "default": false,
+          "title": "Fraction Equalities",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "reviewer_agent",
+        "instruction"
+      ],
+      "title": "DeliverySpec",
+      "type": "object"
+    },
     "RuntimeSpec": {
       "additionalProperties": false,
       "properties": {
@@ -45,6 +81,17 @@
   "additionalProperties": false,
   "description": "User-authored team entry point. Cross-file checks belong to validation.",
   "properties": {
+    "delivery": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DeliverySpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "schema_version": {
       "const": "1",
       "default": "1",

@@ -11,10 +11,10 @@ import httpx
 from pydantic import ValidationError
 
 from agent_harness import AINotConfigured, AIProviderError, AIUnavailable, open_agents
-from agent_harness.gemini import GeminiClient, GeminiSettings
-from agent_harness.pipeline import AgentPair, reviewed_reply
-from agent_harness.models import ReviewDecision
-from agent_harness.reviewer import ReviewAgent
+from agent_harness.providers.gemini import GeminiClient, GeminiSettings
+from agent_harness.review.pipeline import AgentPair, reviewed_reply
+from agent_harness.review.models import ReviewDecision
+from agent_harness.review.reviewer import ReviewAgent
 
 
 def decision(**changes):
@@ -176,7 +176,7 @@ class PublicRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
         client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
         self.addAsyncCleanup(client.aclose)
-        with patch("agent_harness.runtime.httpx.AsyncClient", return_value=client):
+        with patch("agent_harness.review.runtime.httpx.AsyncClient", return_value=client):
             async with open_agents(GeminiSettings("test-secret", "test-model")) as agents:
                 result = await agents.respond({"account": {}}, "Service question")
                 self.assertEqual(result.reply, "Reviewed answer")
@@ -214,7 +214,7 @@ class PublicRuntimeTests(unittest.IsolatedAsyncioTestCase):
             deadlines.append(timeout)
             return await real_wait_for(awaitable, timeout=0.01)
 
-        with patch("agent_harness.pipeline.asyncio.wait_for", side_effect=short_deadline):
+        with patch("agent_harness.review.pipeline.asyncio.wait_for", side_effect=short_deadline):
             with self.assertRaises(AIUnavailable):
                 await agents.respond({}, "Question")
         self.assertEqual(deadlines, [120])

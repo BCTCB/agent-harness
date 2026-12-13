@@ -1,0 +1,18 @@
+{
+  "schema_version": "1",
+  "id": "tutor",
+  "description": "帮助用户澄清学习目标、分解练习并协调反馈。",
+  "prompt": {
+    "file": "../prompts/tutor.md"
+  },
+  "model_profile": "default",
+  "context": {
+    "history": "user_visible",
+    "max_chars": 24000
+  },
+  "collaboration": {
+    "allowed_recipients": [
+      "checker"
+    ]
+  }
+}

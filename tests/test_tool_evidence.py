@@ -7,7 +7,7 @@ from harness_fixtures import record_answer_types, record_config
 from unittest.mock import AsyncMock
 
 from agent_harness import AgentPair, ReviewDecision, Tool, ToolModel, ToolRegistry, current_tool_evidence
-from agent_harness.dialogue import DialogueAgent
+from agent_harness.review.dialogue import DialogueAgent
 
 
 class Parameters(ToolModel):

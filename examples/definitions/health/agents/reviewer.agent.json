@@ -1,0 +1,16 @@
+{
+  "schema_version": "1",
+  "id": "reviewer",
+  "description": "检查明确提供的建议是否清楚、适度并说明信息不足。",
+  "prompt": {
+    "file": "../prompts/reviewer.md"
+  },
+  "model_profile": "default",
+  "context": {
+    "history": "none",
+    "max_chars": 24000
+  },
+  "collaboration": {
+    "allowed_recipients": []
+  }
+}

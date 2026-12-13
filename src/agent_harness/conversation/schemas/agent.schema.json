@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "AgentCollaborationSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_recipients": {
+          "default": [],
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "title": "Allowed Recipients",
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "title": "AgentCollaborationSpec",
+      "type": "object"
+    },
+    "ContextSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "history": {
+          "default": "user_visible",
+          "enum": [
+            "none",
+            "user_visible"
+          ],
+          "title": "History",
+          "type": "string"
+        },
+        "max_chars": {
+          "default": 24000,
+          "description": "Input character budget, not a model token limit.",
+          "exclusiveMinimum": 0,
+          "title": "Max Chars",
+          "type": "integer"
+        }
+      },
+      "title": "ContextSpec",
+      "type": "object"
+    },
+    "FilePrompt": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "Path relative to the Agent definition file; resolved by the loader.",
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "File",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "title": "FilePrompt",
+      "type": "object"
+    },
+    "InlinePrompt": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "InlinePrompt",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "User-authored Agent definition; model_profile is a host-owned name only.",
+  "properties": {
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "description": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Description",
+      "type": "string"
+    },
+    "prompt": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InlinePrompt"
+        },
+        {
+          "$ref": "#/$defs/FilePrompt"
+        }
+      ],
+      "title": "Prompt"
+    },
+    "model_profile": {
+      "default": "default",
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Model Profile",
+      "type": "string"
+    },
+    "context": {
+      "$ref": "#/$defs/ContextSpec",
+      "default": {
+        "history": "user_visible",
+        "max_chars": 24000
+      }
+    },
+    "collaboration": {
+      "$ref": "#/$defs/AgentCollaborationSpec",
+      "default": {
+        "allowed_recipients": []
+      }
+    }
+  },
+  "required": [
+    "id",
+    "description",
+    "prompt"
+  ],
+  "title": "AgentSpec",
+  "type": "object"
+}

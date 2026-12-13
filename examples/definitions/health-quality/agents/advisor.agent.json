@@ -1,0 +1,16 @@
+{
+  "schema_version": "1",
+  "id": "advisor",
+  "description": "根据明确委托讨论日常作息、饮食和活动习惯的可行选择。",
+  "prompt": {
+    "file": "../prompts/advisor.md"
+  },
+  "model_profile": "default",
+  "context": {
+    "history": "none",
+    "max_chars": 24000
+  },
+  "collaboration": {
+    "allowed_recipients": []
+  }
+}

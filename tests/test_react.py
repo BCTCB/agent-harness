@@ -15,9 +15,9 @@ from agent_harness import (
     AIProviderError, AgentPair, ReActLimitExceeded, ReActLimits, ReActLoop,
     ReActTimedOut, Tool, ToolModel, ToolRegistry, open_agents,
 )
-from agent_harness.dialogue import DialogueAgent
-from agent_harness.gemini import GeminiSettings
-from agent_harness.models import ReviewDecision
+from agent_harness.review.dialogue import DialogueAgent
+from agent_harness.providers.gemini import GeminiSettings
+from agent_harness.review.models import ReviewDecision
 
 
 class Parameters(ToolModel):
@@ -453,7 +453,7 @@ class ReActPipelineTests(_LoopFixture, unittest.IsolatedAsyncioTestCase):
 
         client = httpx.AsyncClient(transport=httpx.MockTransport(transport))
         self.addAsyncCleanup(client.aclose)
-        with patch("agent_harness.runtime.httpx.AsyncClient", return_value=client):
+        with patch("agent_harness.review.runtime.httpx.AsyncClient", return_value=client):
             async with open_agents(GeminiSettings("test", "test-model"), registry=self.registry) as agents:
                 result = await agents.respond({}, "Double four")
         self.assertEqual(result.reply, "Eight")

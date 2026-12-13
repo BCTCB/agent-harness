@@ -23,8 +23,8 @@ import agent_harness
 from agent_harness import (AIProviderError, AgentPair, AnswerType, AnswerTypes, DialogueAgent,
                            InputReviewDecision, ReActLimits, Tool, ToolModel, ToolPolicy,
                            ToolRegistry, current_tool_evidence, open_agents)
-from agent_harness.deepseek import DeepSeekSettings
-from agent_harness.gemini import GeminiSettings
+from agent_harness.providers.deepseek import DeepSeekSettings
+from agent_harness.providers.gemini import GeminiSettings
 from test_answer_types import Note, Output, Parameters, call, final, policy, verdict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,7 +138,7 @@ class HarnessAcceptanceTests(unittest.IsolatedAsyncioTestCase):
                                       if gemini else {"choices": [{"finish_reason": "stop", "message": {"content": raw}}]})
 
             http = httpx.AsyncClient(transport=httpx.MockTransport(transport))
-            with patch("agent_harness.runtime.httpx.AsyncClient", return_value=http):
+            with patch("agent_harness.review.runtime.httpx.AsyncClient", return_value=http):
                 async with open_agents(settings, config=cfg, registry=registry) as pair:
                     result = await pair.respond({}, "Prepare a note")
             self.assertEqual(result.structured_draft, {"text": "A note"})

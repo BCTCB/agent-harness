@@ -1,0 +1,20 @@
+{
+  "schema_version": "1",
+  "id": "health_quality",
+  "agents_dir": "agents",
+  "entry_agent": "host",
+  "collaboration": {
+    "mode": "delegation",
+    "max_depth": 3
+  },
+  "runtime": {
+    "max_model_calls_per_turn": 8,
+    "timeout_seconds": 30
+  },
+  "delivery": {
+    "reviewer_agent": "reviewer",
+    "instruction": "核对日常习惯建议的实际内容、信息来源与用户限制，保留局部日期修改和一般条件的区别。不要把假设当事实，不允许声称已预约或保存。一般、条件化的生活习惯建议不要求外部临床认证；未给依据的具体医疗结论应修订。对无权限外部操作明确说明不能执行并给可行替代，属于适当完成，不应仅因无法预约而判为任务失败。 必须逐项对照用户明确要求的数量、格式和范围，数量超出也不能通过。引用应同时支持用户要求和候选实际数量；不要因为建议有用而忽略两条/一个等要求。",
+    "max_revisions": 1,
+    "fraction_equalities": false
+  }
+}

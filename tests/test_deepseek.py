@@ -10,8 +10,8 @@ from unittest.mock import Mock, patch
 import httpx
 
 from agent_harness import AINotConfigured, AIProviderError, AIUnavailable, Tool, ToolModel, ToolRegistry, open_agents
-from agent_harness.deepseek import DeepSeekClient, DeepSeekSettings
-from agent_harness.gemini import GeminiClient, GeminiSettings
+from agent_harness.providers.deepseek import DeepSeekClient, DeepSeekSettings
+from agent_harness.providers.gemini import GeminiClient, GeminiSettings
 from agent_harness.providers import create_provider
 
 
@@ -95,7 +95,7 @@ class ProviderSelectionTests(unittest.IsolatedAsyncioTestCase):
     async def test_missing_selected_configuration_fails_before_network(self):
         handler = Mock(side_effect=AssertionError("No provider call is allowed"))
         http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-        with patch("agent_harness.runtime.httpx.AsyncClient", return_value=http):
+        with patch("agent_harness.review.runtime.httpx.AsyncClient", return_value=http):
             async with open_agents(DeepSeekSettings("", "")) as agents:
                 with self.assertRaises(AINotConfigured):
                     await agents.respond({}, "Question")
@@ -279,7 +279,7 @@ class DeepSeekWorkflowTests(unittest.IsolatedAsyncioTestCase):
                         return httpx.Response(200, stream=Body(frames(raw)))
                     return httpx.Response(200, json=completion(raw))
                 http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
-                with patch("agent_harness.runtime.httpx.AsyncClient", return_value=http):
+                with patch("agent_harness.review.runtime.httpx.AsyncClient", return_value=http):
                     async with open_agents(DeepSeekSettings("test-key", "test-model"), registry=registry) as agents:
                         result = await agents.respond({}, "Service question", **({"on_draft": events.append} if streaming else {}))
                 self.assertTrue(http.is_closed)
@@ -304,7 +304,7 @@ class DeepSeekWorkflowTests(unittest.IsolatedAsyncioTestCase):
                 requests.append(payload)
                 return httpx.Response(200, json=completion(json.dumps(decision)))
             http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
-            with patch("agent_harness.runtime.httpx.AsyncClient", return_value=http):
+            with patch("agent_harness.review.runtime.httpx.AsyncClient", return_value=http):
                 async with open_agents(DeepSeekSettings("test-key", "test-model")) as agents:
                     if expected:
                         with self.assertRaises(expected):

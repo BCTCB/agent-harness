@@ -10,9 +10,9 @@ from pydantic import ValidationError, field_validator
 from agent_harness import (AIProviderError, AgentPair, AnswerType, AnswerTypes, HarnessConfig,
                             InputReviewDecision, ReActLimits, ReviewDecision, ReviewRules,
                             Tool, ToolModel, ToolPolicy, ToolRegistry)
-from agent_harness.answer_stream import AnswerStream
-from agent_harness.dialogue import DialogueAgent
-from agent_harness.react_schema import response_schema
+from agent_harness.observability.answer_stream import AnswerStream
+from agent_harness.review.dialogue import DialogueAgent
+from agent_harness.react.schema import response_schema
 
 
 class Parameters(ToolModel):

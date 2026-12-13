@@ -1,0 +1,16 @@
+{
+  "schema_version": "1",
+  "id": "checker",
+  "description": "检查明确提供的学习解释、问题与练习安排，给出反馈。",
+  "prompt": {
+    "file": "../prompts/checker.md"
+  },
+  "model_profile": "default",
+  "context": {
+    "history": "none",
+    "max_chars": 24000
+  },
+  "collaboration": {
+    "allowed_recipients": []
+  }
+}

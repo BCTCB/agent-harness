@@ -9,10 +9,10 @@ from unittest.mock import AsyncMock
 import httpx
 
 from agent_harness import AgentPair, AIProviderError, Tool, ToolRegistry
-from agent_harness.answer_stream import AnswerStream
-from agent_harness.dialogue import DialogueAgent
-from agent_harness.draft_stream import append_draft
-from agent_harness.gemini import GeminiClient, GeminiSettings
+from agent_harness.observability.answer_stream import AnswerStream
+from agent_harness.review.dialogue import DialogueAgent
+from agent_harness.observability.draft_stream import append_draft
+from agent_harness.providers.gemini import GeminiClient, GeminiSettings
 from test_agents import decision
 from test_react import Parameters, Output
 
