@@ -7,7 +7,7 @@ AgentSpec / TeamSpec、快照/导出和实验的格式版本仍为字符串 "1"�
 
 | 发行物 | 内容 |
 | --- | --- |
-| `agent_harness-0.1.0-py3-none-any.whl` | 全部运行模块、CLI 入口、包内生成的两个 JSON Schema、发行元数据 |
+| `agent_harness-0.1.0-py3-none-any.whl` | 全部运行模块、两个 CLI 入口、六份包内 JSON Schema、Studio SQL／正式模板／页面资源、发行元数据 |
 | `agent_harness-0.1.0.tar.gz` | 上述源码及 Schema、tests/fixtures、旧 minimal/offline_demo、health/learning 定义与 Prompt/demo.json、全部 Markdown 文档、验收脚本 |
 
 Schema 以 Pydantic 类型为唯一来源。源码根 schemas/ 供编辑器使用，
@@ -30,6 +30,7 @@ python -I -m agent_harness.conversation.definitions.export_schemas --check-packa
 python -m pip install . build 'setuptools>=68' wheel
 LANGFUSE_TRACING_ENABLED=false python -W error::ResourceWarning -I -m unittest discover -s tests -q
 python -m pip check
+python scripts/build_studio_web.py --check
 python -m build --no-isolation --outdir dist
 python scripts/verify_distribution.py --wheel dist/agent_harness-0.1.0-py3-none-any.whl --sdist dist/agent_harness-0.1.0.tar.gz --work-dir /tmp/agent-harness-acceptance-new
 ```

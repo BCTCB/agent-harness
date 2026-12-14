@@ -1,6 +1,8 @@
 """Local FastAPI service over PostgreSQL and the actual P1 workflow runtime."""
 
 from contextlib import AsyncExitStack, asynccontextmanager
+from importlib.resources import files
+import json
 from uuid import UUID
 from urllib.parse import urlparse
 
@@ -11,12 +13,13 @@ from fastapi.responses import JSONResponse
 import psycopg
 from psycopg_pool import PoolTimeout
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.staticfiles import StaticFiles
 
 from agent_harness.workflow import ApplicationSpec, WorkflowValidationError, builtin_tool_registry, compile_workflow
 from agent_harness.workflow.export_schemas import workflow_schemas
 from agent_harness.workflow.errors import WorkflowIssue, pointer
 from .applications import ApplicationService
-from .contracts import APIApplicationSpec, CopyApplication, DraftRestore, DraftUpdate, LayoutUpdate, RevisionCreate, RevisionSelection, RunCreate
+from .contracts import APIApplicationSpec, ApplicationMetadata, CopyApplication, DraftRestore, DraftUpdate, LayoutUpdate, RevisionCreate, RevisionSelection, RunCreate
 from .errors import StudioError
 from .fixtures import FIXTURES
 from .jobs import JobService
@@ -120,7 +123,7 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
 
     @app.get("/api/v1/capabilities")
     async def capabilities():
-        return {"phase": "P2", "modes": ["simulate"], "fixtures": list(FIXTURES), "nodes": ["start", "agent", "tool", "condition", "end"],
+        return {"phase": "P3", "modes": ["simulate"], "fixtures": list(FIXTURES), "nodes": ["start", "agent", "tool", "condition", "end"],
                 "review_revision_execution": False, "event_transport": "polling", "live_enabled": False}
 
     @app.get("/api/v1/schemas")
@@ -130,6 +133,13 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
     @app.get("/api/v1/tools")
     async def tools():
         return registry.catalog.model_dump(mode="json")
+
+    @app.get("/api/v1/templates")
+    async def templates():
+        names = {"blank": "空白应用", "custom-role": "自定义文案助手", "tool-node": "工具节点示例", "learning": "完整学习审核模板"}
+        return [{"id": key, "name": label, "executable": key != "learning", "fixture_id": "tools_learning_v1" if key == "tool-node" else "schema_v1",
+                 "application": json.loads(files("agent_harness.studio").joinpath(f"templates/{key}.json").read_text(encoding="utf-8"))["application"]}
+                for key, label in names.items()]
 
     @app.get("/api/v1/model-profiles")
     async def profiles(request: Request):
@@ -146,6 +156,10 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
     @app.get("/api/v1/applications/{app_id}")
     async def application(app_id: UUID, request: Request):
         return await request.app.state.applications.get(str(app_id))
+
+    @app.patch("/api/v1/applications/{app_id}")
+    async def metadata(app_id: UUID, payload: ApplicationMetadata, request: Request):
+        return await request.app.state.applications.metadata(str(app_id), payload)
 
     @app.delete("/api/v1/applications/{app_id}", status_code=204)
     async def delete_application(app_id: UUID, request: Request):
@@ -235,4 +249,5 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
     async def events(run_id: UUID, request: Request, after: int = Query(default=0, ge=0)):
         return await request.app.state.jobs.events(str(run_id), after)
 
+    app.mount("/", StaticFiles(directory=files("agent_harness.studio").joinpath("static"), html=True), name="studio-web")
     return app

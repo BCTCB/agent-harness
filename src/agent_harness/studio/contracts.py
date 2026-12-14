@@ -78,3 +78,8 @@ class RunCreate(Spec):
 
 class CopyApplication(Spec):
     name: Text
+
+
+class ApplicationMetadata(Spec):
+    name: Text
+    description: str

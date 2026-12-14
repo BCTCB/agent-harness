@@ -25,7 +25,12 @@ class ApplicationService:
 
     async def list(self):
         async with self.db.transaction() as conn:
-            return await (await conn.execute("SELECT * FROM studio.applications WHERE deleted_at IS NULL ORDER BY created_at DESC")).fetchall()
+            return await (await conn.execute("SELECT a.*, jsonb_array_length(d.config->'workflow'->'nodes') AS node_count, (SELECT count(*) FROM studio.runs r WHERE r.application_id=a.id) AS run_count, v.version AS current_version FROM studio.applications a JOIN studio.drafts d ON d.application_id=a.id LEFT JOIN studio.revisions v ON v.id=a.current_revision_id WHERE a.deleted_at IS NULL ORDER BY a.created_at DESC")).fetchall()
+
+    async def metadata(self, app_id, request):
+        async with self.db.transaction() as conn:
+            await visible_application(conn, app_id, lock=True)
+            return await (await conn.execute("UPDATE studio.applications SET name=%s,description=%s,updated_at=now() WHERE id=%s RETURNING *", (request.name, request.description, app_id))).fetchone()
 
     async def get(self, app_id):
         async with self.db.transaction() as conn:

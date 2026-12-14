@@ -8,7 +8,7 @@ Configuration-driven agents · Structured workflows · Authorized tools
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Version](https://img.shields.io/badge/version-0.1.0-blue)
-![Status](https://img.shields.io/badge/Studio-P0%20%2B%20P1%20%2B%20P2%20implemented-0F766E)
+![Status](https://img.shields.io/badge/Studio-P0%E2%80%93P3%20implemented-0F766E)
 
 [快速开始](#快速开始) · [界面预览](#界面预览) · [开发进度](#开发进度) · [文档导航](#文档导航)
 
@@ -16,7 +16,7 @@ Configuration-driven agents · Structured workflows · Authorized tools
 
 Agent Harness 是一个独立 Python 包，提供配置驱动的多 Agent 对话、结构化工作流、工具授权、预算控制和独立审核能力。你可以把它嵌入自己的应用，也可以通过 CLI 使用已有的对话接口。
 
-仓库同时包含 **Agent Harness Studio** 的可视化编排演示和正在建设的正式工作流内核。当前已完成配置契约、无反馈环的 Python 执行内核，以及使用 PostgreSQL 的正式本地 API；正式网页尚未接通。
+仓库同时包含 **Agent Harness Studio** 的可视化编排演示和正在建设的正式工作流内核。当前已完成配置契约、无反馈环的 Python 执行内核、PostgreSQL 本地服务及正式网页接入。可在工作台编辑正式配置、保存版本并提交服务端模拟任务。
 
 ## 主要能力
 
@@ -35,18 +35,20 @@ Agent Harness 是一个独立 Python 包，提供配置驱动的多 Agent 对话
 
 ## 界面预览
 
-以下为 `studio-demo/` 的**独立浏览器演示**：支持画布编排、角色与工具配置、输入映射、模拟运行、版本和记录。本地脚本驱动演示过程，尚未连接正式 Python 内核。
+以下为 **P3 正式工作台**，页面直接读写 PostgreSQL 服务：画布配置、角色授权、版本和执行证据均已接入 API。
 
-![Studio 工作流编排界面](studio-demo/preview.png)
+![Studio 正式工作流编排](studio-web/preview-editor.png)
 
 <details>
-<summary>查看工具节点与运行结果</summary>
+<summary>查看服务端结果与窄屏布局</summary>
 
-![独立工具节点与参数映射](studio-demo/preview-tool-workflow.png)
+![服务端执行结果及计数](studio-web/preview-result.png)
 
-![工具调用与运行结果](studio-demo/preview-tool-result.png)
+<img src="studio-web/preview-narrow.png" alt="正式工作台窄屏布局" width="390">
 
 </details>
+
+旧版 [studio-demo 独立演示](studio-demo/README.md) 保留原样，仍可脱离后端运行。它的本地演示结果与正式服务记录相互独立。
 
 ## 快速开始
 
@@ -102,7 +104,7 @@ agent-harness demo --definition examples/definitions/learning/team.json
 
 这些检查与 `demo` 不发起模型请求。真实对话需要显式配置供应商环境，详见 [CLI 指南](docs/CLI.md)。
 
-### 4. 启动正式本地 API
+### 4. 启动正式工作台与 API
 
 先按 [服务与数据库指南](docs/studio/SERVICE_AND_STORAGE.md) 启动 PostgreSQL 17，并在服务端设置 `AGENT_HARNESS_DATABASE_URL`，然后运行：
 
@@ -112,7 +114,7 @@ python -m agent_harness.studio migrate
 python -m agent_harness.studio serve --port 8321
 ```
 
-打开 [API 文档](http://127.0.0.1:8321/docs)，或运行 `python examples/studio_api_demo.py`，通过实际 HTTP 创建应用、冻结版本、执行模拟任务并查询工具证据。当前 API 开放模拟模式，真实模式留待累计预算与预检完成后接入。
+打开 [正式工作台](http://127.0.0.1:8321/)，选择「工具节点示例」模板即可编辑和运行；页面说明见 [正式前端指南](studio-web/README.md)。也可打开 [API 文档](http://127.0.0.1:8321/docs)，或运行 `python examples/studio_api_demo.py`，通过实际 HTTP 创建应用、冻结版本、执行模拟任务并查询工具证据。当前 API 开放模拟模式，真实模式留待累计预算与预检完成后接入。
 
 ## 工作流配置
 
@@ -160,13 +162,13 @@ python -m agent_harness.workflow.export_schemas --check-packaged
 | P0：配置契约与基线 | 已完成 |
 | P1：工作流编译与执行内核 | 已完成，支持无反馈环工作流与两类工具调用 |
 | P2：服务与 PostgreSQL 存储 | 已完成，应用／版本／任务／工具证据通过真实 HTTP 与 PostgreSQL 验证 |
-| P3：正式前端接入 | 待实现 |
+| P3：正式前端接入 | 已完成，正式画布、自动保存、版本、服务端模拟与工具证据 |
 | P4：工作流审核与有限修订 | 待实现 |
 | P5–P7：任务可靠性、迁移打包与完整验收 | 待实现 |
 
-**当前边界：** 旧对话接口已有审核能力；新工作流的审核／修订闭环尚未实现。带修订区域或强制批准要求的配置会被明确拒绝执行。正式 Studio 计划使用 PostgreSQL，旧对话接口继续使用自身的 SQLite 存储。
+**当前边界：** 旧对话接口已有审核能力；新工作流的审核／修订闭环尚未实现。带修订区域或强制批准要求的配置会被明确拒绝执行。正式 Studio 使用 PostgreSQL，旧对话接口继续使用自身的 SQLite 存储。
 
-设置独立测试数据库变量并安装 studio 依赖后，截至 **2026-12-14**，当前环境的 Python 测试 **651 项通过**（包含独立 PostgreSQL 17.12 上的服务检查），独立演示核心测试 **40 项通过**。这些是工程验证结果，不代表真实模型的内容质量验收通过。Python 运行验证环境为 3.13.1，3.10 目标目前仅补充语法检查。
+设置独立测试数据库变量并安装 studio 依赖后，截至 **2026-12-14**，当前环境的 Python 测试 **653 项通过**（包含独立 PostgreSQL 17.12 上的服务检查），正式前端状态／API 测试 **6 项通过**、真实 Chrome **16 项交互检查通过**，独立演示核心测试 **40 项通过**。这些是工程验证结果，不代表真实模型的内容质量验收通过。Python 运行验证环境为 3.13.1，3.10 目标目前仅补充语法检查。
 
 阶段事实、检查命令和未验证范围见 [Studio 实施记录](docs/studio/IMPLEMENTATION_STATUS.md)；旧模块的历史验收见 [测试报告](TEST_REPORT.md)。
 
@@ -179,8 +181,10 @@ LANGFUSE_TRACING_ENABLED=false python -m unittest discover -s tests
 # 工作流契约与执行检查
 LANGFUSE_TRACING_ENABLED=false python -m unittest discover -s tests -p 'test_workflow*.py'
 
-# 独立前端核心检查，需要 Node.js 与 npm
+# 正式前端状态与 API 检查（Node.js），以及原独立演示回归
+npm --prefix studio-web test
 npm --prefix studio-demo test
+python scripts/build_studio_web.py --check
 
 # 原定义 Schema 一致性
 python -m agent_harness.conversation.definitions.export_schemas --check
@@ -201,6 +205,7 @@ src/agent_harness/
   react/             原 ReAct 循环
   observability/     用量、错误诊断、进度与追踪
   cli/               命令行入口
+studio-web/          正式工作台源码、截图、API／状态层与真实浏览器检查
 studio-demo/         独立浏览器演示、截图与前端测试
 schemas/             生成的公共 JSON Schema
 examples/            离线例子、定义包与工作流演示
@@ -213,7 +218,8 @@ docs/                API、实现方案、阶段记录与使用指南
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
-| 体验可视化编排 | [Studio 演示](studio-demo/README.md) |
+| 使用正式可视化编排 | [Studio 工作台](studio-web/README.md) |
+| 脱离服务体验原演示 | [Studio 演示](studio-demo/README.md) |
 | 定义和运行工作流 | [配置契约](docs/studio/WORKFLOW_CONTRACTS.md) · [执行内核](docs/studio/WORKFLOW_RUNTIME.md) |
 | 查看正式平台路线与进度 | [实现方案](docs/studio/IMPLEMENTATION_PLAN.md) · [事实记录](docs/studio/IMPLEMENTATION_STATUS.md) |
 | 使用 Python 库接口 | [Python API 详解](docs/PYTHON_API_GUIDE.md) |

@@ -5,6 +5,7 @@ recursive-include docs *.md *.json
 recursive-include schemas *.json
 recursive-include scripts *.py
 recursive-include deploy *.yaml .env.example
+recursive-include studio-web *.html *.css *.js *.cjs *.json *.md *.png
 global-exclude *.py[cod]
 prune tests/__pycache__
 prune examples/__pycache__

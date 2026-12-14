@@ -143,7 +143,9 @@ def verify(wheel, sdist, work, wheelhouse=None):
                     "schemas/team.schema.json", "tests/test_acceptance.py", "tests/test_distribution.py",
                     "tests/fixtures/input_review_cases.json", "examples/minimal.py", "examples/offline_demo.py",
                     "docs/IMPLEMENTATION_STATUS.md", "docs/DEFINITION_SPECS.md", "docs/PACKAGING.md",
-                    "scripts/verify_distribution.py"}
+                    "scripts/verify_distribution.py", "scripts/build_studio_web.py",
+                    "studio-web/index.html", "studio-web/styles.css", "studio-web/src/app.js",
+                    "studio-web/src/api/studio-api.js", "studio-web/src/state/store.js"}
         for pack, roles in (("health", ("host", "advisor", "reviewer")), ("learning", ("tutor", "checker"))):
             prefix = f"examples/definitions/{pack}/"
             required.update(prefix + name for name in ("team.json", "demo.json"))
@@ -151,7 +153,7 @@ def verify(wheel, sdist, work, wheelhouse=None):
             required.update(prefix + f"prompts/{role}.md" for role in roles)
         if not required.issubset(members):
             raise ValueError("Incomplete source archive: " + str(sorted(required - members.keys())))
-        modules = {name[4:] for name in members if name.startswith("src/agent_harness/") and name.endswith((".py", ".json", ".sql"))}
+        modules = {name[4:] for name in members if name.startswith("src/agent_harness/") and name.endswith((".py", ".json", ".sql", ".html", ".css", ".js"))}
         installed = {name for name in package.namelist() if name.startswith("agent_harness/") and not name.endswith("/")}
         if modules != installed:
             raise ValueError("Wheel modules/resources differ from the source archive")

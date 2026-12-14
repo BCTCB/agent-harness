@@ -1,0 +1,470 @@
+{
+  "format_version": "1",
+  "kind": "agent-harness-workflow-app",
+  "application": {
+    "name": "15 分钟学习方案助手",
+    "description": "保留独立审核、有限修订和批准交付的完整目标配置；执行依赖 P4。",
+    "config": {
+      "app_schema_version": "1",
+      "roles": [
+        {
+          "id": "analyst",
+          "name": "需求分析员",
+          "model_profile": "default",
+          "prompt": "根据明确提供的学习主题、基础与时间约束，整理学习目标和薄弱点。按本步骤输出 Schema 返回 JSON。",
+          "max_context_chars": 24000,
+          "allowed_tools": []
+        },
+        {
+          "id": "planner",
+          "name": "学习规划师",
+          "model_profile": "default",
+          "prompt": "根据任务与输入数据生成学习安排，包含讲解、练习和回顾，使用明确的整数分钟。收到反馈时保留原始用户约束并修订候选。",
+          "max_context_chars": 24000,
+          "allowed_tools": [
+            "question_bank",
+            "sum_minutes"
+          ]
+        },
+        {
+          "id": "reviewer",
+          "name": "独立审核员",
+          "model_profile": "default",
+          "prompt": "独立检查精确候选的知识正确性、约束满足与任务完成情况。按平台审核协议给出判断与真实原文依据。",
+          "max_context_chars": 24000,
+          "allowed_tools": []
+        }
+      ],
+      "schemas": {
+        "task_input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "topic": {
+              "type": "string",
+              "title": "学习主题",
+              "minLength": 1,
+              "maxLength": 500,
+              "default": "分数加减法"
+            },
+            "level": {
+              "type": "string",
+              "title": "当前基础",
+              "minLength": 1,
+              "maxLength": 2000,
+              "default": "会算简单分数，但通分容易出错"
+            },
+            "duration": {
+              "type": "integer",
+              "title": "可用时间（分钟）",
+              "minimum": 1,
+              "maximum": 300,
+              "default": 15
+            }
+          },
+          "required": [
+            "topic",
+            "level",
+            "duration"
+          ]
+        },
+        "analysis_output": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "goal": {
+              "type": "string",
+              "minLength": 1
+            },
+            "focus": {
+              "type": "string",
+              "minLength": 1
+            },
+            "duration": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "goal",
+            "focus",
+            "duration"
+          ]
+        },
+        "learning_plan": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "topic": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sections": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 300
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name",
+                  "minutes",
+                  "content"
+                ]
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6000
+            }
+          },
+          "required": [
+            "topic",
+            "sections",
+            "total"
+          ]
+        }
+      },
+      "workflow": {
+        "workflow_schema_version": "1",
+        "entry_node": "start",
+        "nodes": [
+          {
+            "id": "start",
+            "type": "start",
+            "name": "用户输入",
+            "input_schema_id": "task_input"
+          },
+          {
+            "id": "analysis",
+            "type": "agent",
+            "name": "分析学习需求",
+            "role_id": "analyst",
+            "operation": "generate",
+            "output_schema_id": "analysis_output",
+            "task": "明确本次学习目标与薄弱点，不改变用户给出的时间上限。",
+            "inputs": {
+              "topic": {
+                "source": "input",
+                "path": [
+                  "topic"
+                ]
+              },
+              "level": {
+                "source": "input",
+                "path": [
+                  "level"
+                ]
+              },
+              "duration": {
+                "source": "input",
+                "path": [
+                  "duration"
+                ]
+              }
+            },
+            "tool_mode": "off"
+          },
+          {
+            "id": "generate",
+            "type": "agent",
+            "name": "生成学习方案",
+            "role_id": "planner",
+            "operation": "generate",
+            "output_schema_id": "learning_plan",
+            "task": "根据需求分析安排讲解、练习和回顾，总时间不超过原始用户上限。",
+            "inputs": {
+              "analysis": {
+                "source": "node",
+                "node_id": "analysis",
+                "path": []
+              },
+              "topic": {
+                "source": "input",
+                "path": [
+                  "topic"
+                ]
+              },
+              "duration": {
+                "source": "input",
+                "path": [
+                  "duration"
+                ]
+              }
+            },
+            "tool_mode": "auto"
+          },
+          {
+            "id": "review",
+            "type": "agent",
+            "name": "检查与独立审核",
+            "role_id": "reviewer",
+            "operation": "review",
+            "output_schema_id": "platform.review_result.v1",
+            "revision_region_id": "delivery",
+            "task": "先运行平台声明的确定性检查，再独立审核当前精确候选。",
+            "inputs": {
+              "candidate": {
+                "source": "revision",
+                "region_id": "delivery",
+                "slot": "candidate",
+                "path": []
+              },
+              "requirements": {
+                "source": "input",
+                "path": []
+              },
+              "duration": {
+                "source": "input",
+                "path": [
+                  "duration"
+                ]
+              }
+            },
+            "tool_mode": "off"
+          },
+          {
+            "id": "decision",
+            "type": "condition",
+            "name": "是否满足交付要求",
+            "revision_region_id": "delivery",
+            "value_ref": {
+              "source": "node",
+              "node_id": "review",
+              "path": [
+                "verdict"
+              ]
+            },
+            "operator": "eq",
+            "expected": "pass"
+          },
+          {
+            "id": "success",
+            "type": "end",
+            "name": "交付学习方案",
+            "outcome": "success",
+            "delivery_region_id": "delivery",
+            "result_ref": {
+              "source": "revision",
+              "region_id": "delivery",
+              "slot": "approved_candidate",
+              "path": []
+            }
+          },
+          {
+            "id": "revise",
+            "type": "agent",
+            "name": "根据意见修订",
+            "role_id": "planner",
+            "operation": "generate",
+            "output_schema_id": "learning_plan",
+            "revision_region_id": "delivery",
+            "task": "根据被拒候选和审核反馈修订，保留原始用户要求，重新核对各部分时长和总计。",
+            "inputs": {
+              "candidate": {
+                "source": "revision",
+                "region_id": "delivery",
+                "slot": "candidate",
+                "path": []
+              },
+              "feedback": {
+                "source": "revision",
+                "region_id": "delivery",
+                "slot": "feedback",
+                "path": []
+              },
+              "requirements": {
+                "source": "input",
+                "path": []
+              }
+            },
+            "tool_mode": "auto"
+          },
+          {
+            "id": "failure",
+            "type": "end",
+            "name": "说明未完成原因",
+            "outcome": "failure",
+            "result_ref": {
+              "source": "revision",
+              "region_id": "delivery",
+              "slot": "feedback",
+              "path": []
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "e1",
+            "source": "start",
+            "target": "analysis",
+            "branch": "next"
+          },
+          {
+            "id": "e2",
+            "source": "analysis",
+            "target": "generate",
+            "branch": "next"
+          },
+          {
+            "id": "e3",
+            "source": "generate",
+            "target": "review",
+            "branch": "next"
+          },
+          {
+            "id": "e4",
+            "source": "review",
+            "target": "decision",
+            "branch": "next"
+          },
+          {
+            "id": "e5",
+            "source": "decision",
+            "target": "success",
+            "branch": "pass"
+          },
+          {
+            "id": "e6",
+            "source": "decision",
+            "target": "revise",
+            "branch": "revise"
+          },
+          {
+            "id": "e7",
+            "source": "decision",
+            "target": "failure",
+            "branch": "reject"
+          },
+          {
+            "id": "e8",
+            "source": "revise",
+            "target": "review",
+            "branch": "feedback"
+          }
+        ],
+        "revision_regions": [
+          {
+            "id": "delivery",
+            "candidate_ref": {
+              "source": "node",
+              "node_id": "generate",
+              "path": []
+            },
+            "review_node_id": "review",
+            "route_node_id": "decision",
+            "revision_node_id": "revise",
+            "feedback_edge_id": "e8",
+            "max_revisions": 1,
+            "review_instruction": "知识正确性、约束满足与任务完成度全部通过且有原文依据时才允许交付。",
+            "checks": [
+              {
+                "id": "duration_limit",
+                "kind": "sum_lte",
+                "candidate_items_path": [
+                  "sections"
+                ],
+                "value_path": [
+                  "minutes"
+                ],
+                "reported_total_path": [
+                  "total"
+                ],
+                "limit_ref": {
+                  "source": "input",
+                  "path": [
+                    "duration"
+                  ]
+                },
+                "required": true
+              }
+            ]
+          }
+        ]
+      },
+      "execution": {
+        "max_model_attempts": 8,
+        "timeout_seconds": 60,
+        "protocol_retries": 0,
+        "require_approval": true,
+        "max_tool_calls": 8,
+        "tool_timeout_seconds": 10
+      },
+      "tools_schema_version": "1",
+      "tool_bindings": [
+        {
+          "tool_id": "question_bank",
+          "version": "1",
+          "enabled": true
+        },
+        {
+          "tool_id": "sum_minutes",
+          "version": "1",
+          "enabled": true
+        },
+        {
+          "tool_id": "text_stats",
+          "version": "1",
+          "enabled": true
+        }
+      ]
+    },
+    "editor_layout": {
+      "nodes": {
+        "start": {
+          "x": 40,
+          "y": 45
+        },
+        "analysis": {
+          "x": 290,
+          "y": 45
+        },
+        "generate": {
+          "x": 540,
+          "y": 45
+        },
+        "review": {
+          "x": 540,
+          "y": 255
+        },
+        "decision": {
+          "x": 290,
+          "y": 255
+        },
+        "success": {
+          "x": 40,
+          "y": 255
+        },
+        "revise": {
+          "x": 290,
+          "y": 465
+        },
+        "failure": {
+          "x": 40,
+          "y": 465
+        }
+      },
+      "viewport": {
+        "x": 20,
+        "y": 20,
+        "zoom": 1
+      }
+    }
+  }
+}

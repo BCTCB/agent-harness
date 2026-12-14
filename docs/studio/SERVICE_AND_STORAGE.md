@@ -1,6 +1,6 @@
 # Studio 本地服务与 PostgreSQL（P2）
 
-P2 将 P1 的真实工作流执行器接入 HTTP 和 PostgreSQL。应用、带编辑号的草稿、独立布局、不可变版本／预览、任务、调用预算、节点与工具证据都写入平台数据库。当前服务提供模拟模式；正式网页接入在 P3，审核修订在 P4，累计真实调用预算与 SSE 在 P5。
+P2 将 P1 的真实工作流执行器接入 HTTP 和 PostgreSQL。应用、带编辑号的草稿、独立布局、不可变版本／预览、任务、调用预算、节点与工具证据都写入平台数据库。当前服务提供模拟模式；P3 已通过同源正式网页接入，审核修订在 P4，累计真实调用预算与 SSE 在 P5。
 
 ## 启动
 
@@ -30,7 +30,7 @@ python -m agent_harness.studio migrate
 python -m agent_harness.studio serve --port 8321
 ```
 
-安装包也提供 `agent-harness-studio migrate` / `agent-harness-studio serve`；原 `agent-harness` 命令不变。服务绑定 127.0.0.1，固定单 worker。打开 [API 文档](http://127.0.0.1:8321/docs)，健康检查为 `/api/v1/health`。这不是正式画布页面，原 studio-demo 仍独立运行。
+安装包也提供 `agent-harness-studio migrate` / `agent-harness-studio serve`；原 `agent-harness` 命令不变。服务绑定 127.0.0.1，固定单 worker。打开 [API 文档](http://127.0.0.1:8321/docs)，健康检查为 `/api/v1/health`。同源根路径 [工作台](http://127.0.0.1:8321/) 已提供正式画布，使用说明见 [正式前端指南](../../studio-web/README.md)；原 studio-demo 仍独立运行。
 
 另开终端运行实际 HTTP 示例：
 
@@ -47,8 +47,9 @@ python examples/studio_api_demo.py
 | 路径 | 操作 |
 | --- | --- |
 | `GET /health` | 检查 PostgreSQL 连接、实际版本与调度器归属 |
+| `GET /templates` | 服务端正式 v1 模板；学习模板明确标为执行待 P4 |
 | `GET /capabilities`、`/schemas`、`/model-profiles`、`/tools` | 支持范围、正式 Schema、脱敏档案和固定版本工具目录 |
-| `GET/POST /applications`、`GET/DELETE /applications/{id}` | 应用列表、新建、详情、逻辑删除；在途任务时拒绝删除 |
+| `GET/POST /applications`、`GET/PATCH/DELETE /applications/{id}` | 应用列表含节点／运行／当前版本摘要，新建、详情、名称／说明修改、逻辑删除；在途任务时拒绝删除 |
 | `POST /applications/{id}/copy` | 复制当前草稿为新应用，不复制版本或历史任务 |
 | `GET/PUT /applications/{id}/draft` | 请求包含 edit_version 和 config，冲突返回 409 |
 | `GET/PUT /applications/{id}/layout` | editor_layout 与其自己的 edit_version；不改变草稿语义编辑号 |

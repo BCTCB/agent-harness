@@ -35,6 +35,29 @@ def application(name="custom-role"):
 
 @unittest.skipUnless(HAS_STUDIO, "Install .[studio] for service contracts")
 class StudioContractTests(unittest.TestCase):
+    def test_formal_web_and_templates_are_installed_same_origin(self):
+        from agent_harness.workflow import builtin_tool_registry, parse_config
+
+        async def inspect_resources():
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app()), base_url="http://127.0.0.1") as client:
+                index = await client.get("/")
+                self.assertEqual(index.status_code, 200)
+                self.assertIn('type="module" src="src/app.js"', index.text)
+                self.assertNotIn("core.js", index.text)
+                for resource in ("/styles.css", "/src/app.js", "/src/api/studio-api.js", "/src/state/store.js", "/src/features/model.js"):
+                    response = await client.get(resource)
+                    self.assertEqual(response.status_code, 200, resource)
+                templates = (await client.get("/api/v1/templates")).json()
+                self.assertEqual({item["id"] for item in templates}, {"blank", "custom-role", "tool-node", "learning"})
+                registry = builtin_tool_registry()
+                for item in templates:
+                    parse_config(item["application"]["config"], catalog=registry.catalog)
+                learning = next(item for item in templates if item["id"] == "learning")
+                self.assertFalse(learning["executable"])
+                self.assertEqual(len(learning["application"]["config"]["workflow"]["revision_regions"]), 1)
+                self.assertEqual((await client.get("/templates/blank.json")).status_code, 404)
+        asyncio.run(inspect_resources())
+
     def test_openapi_and_original_workflow_schemas_remain_valid(self):
         from agent_harness.workflow.export_schemas import export_schemas
         schema = create_app().openapi()
@@ -141,6 +164,28 @@ class StudioPostgresHTTPTests(unittest.IsolatedAsyncioTestCase):
                 return response.json()
             await asyncio.sleep(0.01)
         self.fail("Run did not reach terminal state")
+
+    async def test_application_metadata_and_server_list_summaries(self):
+        app_id, source = await self.create()
+        base = "/api/v1/applications/" + app_id
+        draft = (await self.client.get(base + "/draft")).json()
+        metadata = {"name": "P3 重命名", "description": "用于正式应用卡片"}
+        renamed = await self.client.patch(base, json=metadata)
+        self.assertEqual(renamed.status_code, 200, renamed.text)
+        self.assertEqual(renamed.json()["name"], metadata["name"])
+        self.assertEqual((await self.client.get(base + "/draft")).json(), draft)
+        revision = (await self.client.post(base + "/revisions", json={"edit_version": 1, "notes": "P3"})).json()
+        run = await self.submit(app_id)
+        await self.finished(run["run_id"])
+        listed = (await self.client.get("/api/v1/applications")).json()
+        row = next(item for item in listed if item["id"] == app_id)
+        self.assertEqual(row["node_count"], len(source["config"]["workflow"]["nodes"]))
+        self.assertEqual(row["run_count"], 1)
+        self.assertEqual(row["current_version"], revision["version"])
+        self.assertEqual((await self.client.patch(base, json={"name": "", "description": ""})).status_code, 422)
+        self.assertEqual((await self.client.patch(base, json={**metadata, "credentials": "forbidden"})).status_code, 422)
+        self.assertEqual((await self.client.delete(base)).status_code, 204)
+        self.assertEqual((await self.client.patch(base, json=metadata)).status_code, 404)
 
     async def test_http_versions_draft_and_layout_concurrency(self):
         app_id, source = await self.create()

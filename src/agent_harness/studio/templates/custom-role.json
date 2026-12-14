@@ -1,0 +1,165 @@
+{
+  "format_version": "1",
+  "kind": "agent-harness-workflow-app",
+  "application": {
+    "name": "自定义文案助手",
+    "description": "复用自定义角色，按输出 Schema 生成文案；可使用服务端结构化响应夹具验证流程。",
+    "config": {
+      "app_schema_version": "1",
+      "roles": [
+        {
+          "id": "editor",
+          "name": "文案编辑",
+          "model_profile": "default",
+          "prompt": "根据明确映射的请求生成简短文案。",
+          "max_context_chars": 8000,
+          "allowed_tools": []
+        }
+      ],
+      "schemas": {
+        "request": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "message"
+          ]
+        },
+        "document": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "text"
+          ]
+        }
+      },
+      "tools_schema_version": "1",
+      "tool_bindings": [
+        {
+          "tool_id": "text_stats",
+          "version": "1",
+          "enabled": true
+        }
+      ],
+      "workflow": {
+        "workflow_schema_version": "1",
+        "entry_node": "begin",
+        "nodes": [
+          {
+            "id": "begin",
+            "type": "start",
+            "name": "任务输入",
+            "input_schema_id": "request"
+          },
+          {
+            "id": "compose",
+            "type": "agent",
+            "name": "撰写文案",
+            "role_id": "editor",
+            "operation": "generate",
+            "task": "撰写一段文案。",
+            "inputs": {
+              "request": {
+                "source": "input",
+                "path": [
+                  "message"
+                ]
+              }
+            },
+            "output_schema_id": "document",
+            "tool_mode": "off"
+          },
+          {
+            "id": "measure",
+            "type": "tool",
+            "name": "统计结果",
+            "tool_id": "text_stats",
+            "arguments": {
+              "text": {
+                "source": "node",
+                "node_id": "compose",
+                "path": [
+                  "text"
+                ]
+              }
+            }
+          },
+          {
+            "id": "finish",
+            "type": "end",
+            "name": "返回文案",
+            "outcome": "success",
+            "result_ref": {
+              "source": "node",
+              "node_id": "compose",
+              "path": []
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "link_0",
+            "source": "begin",
+            "target": "compose",
+            "branch": "next"
+          },
+          {
+            "id": "link_1",
+            "source": "compose",
+            "target": "measure",
+            "branch": "next"
+          },
+          {
+            "id": "link_2",
+            "source": "measure",
+            "target": "finish",
+            "branch": "next"
+          }
+        ],
+        "revision_regions": []
+      },
+      "execution": {
+        "max_model_attempts": 2,
+        "max_tool_calls": 1,
+        "timeout_seconds": 30,
+        "tool_timeout_seconds": 10,
+        "protocol_retries": 0,
+        "require_approval": false
+      }
+    },
+    "editor_layout": {
+      "nodes": {
+        "begin": {
+          "x": 40,
+          "y": 100
+        },
+        "compose": {
+          "x": 260,
+          "y": 100
+        },
+        "measure": {
+          "x": 480,
+          "y": 100
+        },
+        "finish": {
+          "x": 700,
+          "y": 100
+        }
+      },
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      }
+    }
+  }
+}
