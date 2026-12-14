@@ -1,10 +1,11 @@
 """Explicit server-owned model fixtures; production routing never uses role names."""
 
+import asyncio
 import json
 
 from .errors import StudioError
 
-FIXTURES = ("schema_v1", "tools_learning_v1", "invalid_json_v1", "learning_pass_v1", "learning_revise_v1", "learning_exhaust_v1", "learning_reject_v1")
+FIXTURES = ("schema_v1", "slow_schema_v1", "tools_learning_v1", "invalid_json_v1", "learning_pass_v1", "learning_revise_v1", "learning_exhaust_v1", "learning_reject_v1")
 
 
 def sample(schema, inputs):
@@ -35,6 +36,14 @@ class SchemaFixture:
         output_schema = schema["oneOf"][0]["properties"]["output"] if automatic else schema
         output = sample(output_schema, data["inputs"])
         return json.dumps({"kind": "final", "output": output} if automatic else output, ensure_ascii=False)
+
+
+class SlowSchemaFixture(SchemaFixture):
+    """Explicit server-side delay for cancellation and reconnect acceptance."""
+
+    async def generate(self, instruction, data, *, schema=None):
+        await asyncio.sleep(3)
+        return await super().generate(instruction, data, schema=schema)
 
 
 class LearningToolsFixture:
@@ -112,7 +121,7 @@ def fixture_client(fixture_id):
     scenarios = {"learning_pass_v1": "pass", "learning_revise_v1": "revise", "learning_exhaust_v1": "exhaust", "learning_reject_v1": "reject"}
     if fixture_id in scenarios:
         return LearningReviewFixture(scenarios[fixture_id])
-    types = {"schema_v1": SchemaFixture, "tools_learning_v1": LearningToolsFixture, "invalid_json_v1": InvalidJSONFixture}
+    types = {"schema_v1": SchemaFixture, "slow_schema_v1": SlowSchemaFixture, "tools_learning_v1": LearningToolsFixture, "invalid_json_v1": InvalidJSONFixture}
     if fixture_id not in types:
         raise StudioError(422, "unknown_fixture", "Simulation fixture is not registered", "/fixture_id")
     return types[fixture_id]()

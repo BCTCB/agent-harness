@@ -12,8 +12,9 @@ from agent_harness.observability.diagnostics import exception_failure, parse_jso
 from agent_harness.providers.base import LLMClient
 from .compiler import ModelProfileBinding, canonical_json
 from .errors import WorkflowIssue
-from .models import (ModelAttempt, WorkflowExecutionError, WorkflowPersistenceError, execution_error,
+from .models import (ModelAttempt, WorkflowExecutionError, WorkflowPersistenceError, WorkflowReservationRejected, execution_error,
                      new_id, persist, timestamp)
+from .calls import current_model_attempt
 
 
 @dataclass(frozen=True)
@@ -74,7 +75,12 @@ class WorkflowNodeExecutor:
                     if attempt.error is None:
                         attempt.error = WorkflowIssue(code="model_budget_exceeded", message="Model attempt budget exhausted", node_id=node.id, field_path="")
                     attempt.finished_at = timestamp()
-                await persist(self.store.save_model_attempt, attempt)
+                try:
+                    await persist(self.store.save_model_attempt, attempt)
+                except WorkflowReservationRejected as rejected:
+                    self.budget.reject_reservation("model", attempt.ordinal)
+                    attempt = rejected.record
+                    self.attempts[-1] = attempt
             if not attempt.charged:
                 raise WorkflowExecutionError(attempt.error)
             value = None
@@ -82,12 +88,17 @@ class WorkflowNodeExecutor:
                 try:
                     remaining = self.budget.remaining()
                     try:
-                        text = await asyncio.wait_for(self.clients[role.model_profile].generate(
-                            instruction, deepcopy(data), schema=deepcopy(schema)), timeout=remaining)
+                        token = current_model_attempt.set((self.run_id, attempt.attempt_id))
+                        try:
+                            text = await asyncio.wait_for(self.clients[role.model_profile].generate(
+                                instruction, deepcopy(data), schema=deepcopy(schema)), timeout=remaining)
+                        finally:
+                            current_model_attempt.reset(token)
                     except asyncio.TimeoutError:
                         raise
                     except (AIUnavailable, AIProviderError) as exc:
                         attempt.failure = exception_failure(exc)
+                        attempt.outcome_unknown = attempt.failure is None or attempt.failure.stage == "transport"
                         code = "model_unavailable" if isinstance(exc, AIUnavailable) else "model_provider_error"
                         raise execution_error(code, "Model provider did not return usable output", node.id) from exc
                     except Exception as exc:
@@ -108,9 +119,11 @@ class WorkflowNodeExecutor:
                     attempt.status = "completed"
                 except asyncio.TimeoutError:
                     attempt.status = "failed"
+                    attempt.outcome_unknown = True
                     attempt.error = WorkflowIssue(code="deadline_exceeded", message="Model attempt exceeded workflow deadline", node_id=node.id, field_path="")
                 except asyncio.CancelledError as cancelled:
                     attempt.status = "cancelled"
+                    attempt.outcome_unknown = True
                     attempt.usage = deepcopy(usage.usage)
                     attempt.finished_at = timestamp()
                     try:

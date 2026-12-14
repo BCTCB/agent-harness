@@ -102,16 +102,16 @@ class StudioContractTests(unittest.TestCase):
             restored_plan(data)
 
 
-@unittest.skipUnless(HAS_STUDIO and DATABASE_URL, "Set AGENT_HARNESS_STUDIO_TEST_DATABASE_URL to an independent PostgreSQL 17 database")
-class StudioPostgresHTTPTests(unittest.IsolatedAsyncioTestCase):
+class StudioHTTPHarness:
     async def asyncSetUp(self):
         self.settings = StudioSettings(DATABASE_URL)
         await migrate(DATABASE_URL)
         self.app = None
         await self.start_server()
 
-    async def start_server(self, registry=None):
-        self.app = create_app(self.settings, tool_registry=registry)
+    async def start_server(self, registry=None, profile_factory=None):
+        options = {} if profile_factory is None else {"model_profiles_factory": profile_factory}
+        self.app = create_app(self.settings, tool_registry=registry, **options)
         sock = socket.socket()
         sock.bind(("127.0.0.1", 0))
         sock.listen(32)
@@ -166,6 +166,8 @@ class StudioPostgresHTTPTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.01)
         self.fail("Run did not reach terminal state")
 
+@unittest.skipUnless(HAS_STUDIO and DATABASE_URL, "Set AGENT_HARNESS_STUDIO_TEST_DATABASE_URL to an independent PostgreSQL 17 database")
+class StudioPostgresHTTPTests(StudioHTTPHarness, unittest.IsolatedAsyncioTestCase):
     async def test_application_metadata_and_server_list_summaries(self):
         app_id, source = await self.create()
         base = "/api/v1/applications/" + app_id

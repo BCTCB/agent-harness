@@ -9,6 +9,8 @@ class StudioSettings:
     database_url: str = field(repr=False)
     max_active_runs: int = 2
     pool_size: int = 4
+    live_enabled: bool = False
+    live_authorization: str = ""
 
     def __post_init__(self):
         if not self.database_url:
@@ -18,4 +20,6 @@ class StudioSettings:
 
     @classmethod
     def from_environment(cls):
-        return cls(database_url=os.environ.get("AGENT_HARNESS_DATABASE_URL", ""))
+        return cls(database_url=os.environ.get("AGENT_HARNESS_DATABASE_URL", ""),
+                   live_enabled=os.environ.get("AGENT_HARNESS_STUDIO_LIVE_ENABLED") == "true",
+                   live_authorization=os.environ.get("AGENT_HARNESS_STUDIO_LIVE_AUTHORIZATION", "").strip())

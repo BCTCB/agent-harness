@@ -19,7 +19,9 @@ from agent_harness.workflow import ApplicationSpec, WorkflowValidationError, bui
 from agent_harness.workflow.export_schemas import workflow_schemas
 from agent_harness.workflow.errors import WorkflowIssue, pointer
 from .applications import ApplicationService
-from .contracts import APIApplicationSpec, ApplicationMetadata, CopyApplication, DraftRestore, DraftUpdate, LayoutUpdate, RevisionCreate, RevisionSelection, RunCreate
+from .contracts import APIApplicationSpec, ApplicationMetadata, BudgetLimitUpdate, PreflightRequest, CopyApplication, DraftRestore, DraftUpdate, LayoutUpdate, RevisionCreate, RevisionSelection, RunCreate
+from .budgets import BudgetService
+from .events import event_stream
 from .errors import StudioError
 from .fixtures import FIXTURES
 from .jobs import JobService
@@ -28,7 +30,7 @@ from .settings import StudioSettings
 from .storage import Database, SchedulerLease
 
 
-def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
+def create_app(settings: StudioSettings | None = None, *, tool_registry=None, model_profiles_factory=ModelProfiles):
     registry = builtin_tool_registry() if tool_registry is None else tool_registry
 
     @asynccontextmanager
@@ -41,7 +43,7 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
             lease = SchedulerLease(configured.database_url)
             await lease.acquire()
             stack.push_async_callback(lease.close)
-            profiles = ModelProfiles()
+            profiles = model_profiles_factory(database, lease, configured)
             stack.push_async_callback(profiles.close)
             applications = ApplicationService(database, registry.catalog, profiles)
             jobs = JobService(database, lease, applications, profiles, registry, configured)
@@ -49,6 +51,7 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
             stack.push_async_callback(jobs.close)
             app.state.database, app.state.lease = database, lease
             app.state.applications, app.state.jobs, app.state.profiles = applications, jobs, profiles
+            app.state.budgets = BudgetService(database)
             yield
 
     app = FastAPI(title="Agent Harness Studio", version="0.1.0", lifespan=lifespan)
@@ -122,9 +125,11 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
         return {"status": "ready", **row, "schema": "studio"}
 
     @app.get("/api/v1/capabilities")
-    async def capabilities():
-        return {"phase": "P4", "modes": ["simulate"], "fixtures": list(FIXTURES), "nodes": ["start", "agent", "tool", "condition", "end"],
-                "review_revision_execution": True, "event_transport": "polling", "live_enabled": False}
+    async def capabilities(request: Request):
+        configured = request.app.state.jobs.settings
+        return {"phase": "P5", "modes": ["simulate", "live"], "fixtures": list(FIXTURES), "nodes": ["start", "agent", "tool", "condition", "end"],
+                "review_revision_execution": True, "event_transport": "sse", "live_enabled": bool(configured.live_enabled and configured.live_authorization),
+                "cancellation": True, "retry": True, "cumulative_budgets": True}
 
     @app.get("/api/v1/schemas")
     async def schemas():
@@ -144,6 +149,18 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
     @app.get("/api/v1/model-profiles")
     async def profiles(request: Request):
         return request.app.state.profiles.descriptions()
+
+    @app.get("/api/v1/budget-accounts")
+    async def budget_accounts(request: Request):
+        return await request.app.state.budgets.list()
+
+    @app.put("/api/v1/budget-accounts/{account_id}/limit")
+    async def budget_limit(account_id: str, payload: BudgetLimitUpdate, request: Request):
+        return await request.app.state.budgets.update(account_id, payload)
+
+    @app.get("/api/v1/budget-accounts/{account_id}/changes")
+    async def budget_changes(account_id: str, request: Request):
+        return await request.app.state.budgets.changes(account_id)
 
     @app.get("/api/v1/applications")
     async def applications(request: Request):
@@ -190,11 +207,15 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
         return await request.app.state.applications.save_layout(str(app_id), payload)
 
     @app.post("/api/v1/applications/{app_id}/validate")
-    async def validate(app_id: UUID, request: Request):
+    async def validate(app_id: UUID, request: Request, mode: str = Query(default="simulate", pattern="^(simulate|live)$")):
         service = request.app.state.applications
         draft = await service.draft(str(app_id))
-        plan = compile_workflow(draft["config"], catalog=registry.catalog, model_profiles=request.app.state.profiles.simulated)
+        plan = service.compile_config(draft["config"], mode)
         return {"valid": True, "edit_version": draft["edit_version"], "semantic_hash": plan.semantic_hash}
+
+    @app.post("/api/v1/applications/{app_id}/preflight")
+    async def preflight(app_id: UUID, payload: PreflightRequest, request: Request):
+        return await request.app.state.jobs.preflight(str(app_id), payload)
 
     @app.get("/api/v1/applications/{app_id}/revisions")
     async def revisions(app_id: UUID, request: Request):
@@ -229,6 +250,14 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
     async def run(run_id: UUID, request: Request):
         return await request.app.state.jobs.get(str(run_id))
 
+    @app.post("/api/v1/runs/{run_id}/cancel")
+    async def cancel(run_id: UUID, request: Request):
+        return await request.app.state.jobs.cancel(str(run_id))
+
+    @app.post("/api/v1/runs/{run_id}/retry", status_code=202)
+    async def retry(run_id: UUID, request: Request, idempotency_key: str = Header(min_length=1, max_length=200)):
+        return await request.app.state.jobs.retry(str(run_id), idempotency_key)
+
     @app.get("/api/v1/runs/{run_id}/executions")
     async def executions(run_id: UUID, request: Request):
         return await request.app.state.jobs.records(str(run_id), "executions")
@@ -246,8 +275,14 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
         return await request.app.state.jobs.snapshot(str(run_id))
 
     @app.get("/api/v1/runs/{run_id}/events")
-    async def events(run_id: UUID, request: Request, after: int = Query(default=0, ge=0)):
+    async def events(run_id: UUID, request: Request, after: int = Query(default=0, ge=0), last_event_id: str | None = Header(default=None)):
+        if "text/event-stream" in request.headers.get("accept", ""):
+            return await event_stream(request, request.app.state.jobs, str(run_id), after, last_event_id)
         return await request.app.state.jobs.events(str(run_id), after)
+
+    @app.get("/api/v1/runs/{run_id}/http-requests")
+    async def http_requests(run_id: UUID, request: Request):
+        return await request.app.state.jobs.records(str(run_id), "http-requests")
 
     @app.get("/api/v1/runs/{run_id}/candidates")
     async def candidates(run_id: UUID, request: Request):

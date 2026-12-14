@@ -16,7 +16,7 @@ from .validation import load_workflow_app, parse_config, parse_workflow_app
 from .compiler import CompiledWorkflow, ModelProfileBinding, compile_workflow
 from .executor import WorkflowModelBinding, WorkflowNodeExecutor
 from .models import (MemoryResultStore, ModelAttempt, NodeExecution, ResultStore, RunRecord,
-                     RunResult, ToolExecution, WorkflowPersistenceError, CandidateRecord, CheckRecord, ReviewRecord, ApprovalRecord)
+                     RunResult, ToolExecution, WorkflowPersistenceError, WorkflowReservationRejected, CandidateRecord, CheckRecord, ReviewRecord, ApprovalRecord)
 from .review import WorkflowReviewResponse, ToolCitation, validate_approval
 from .runtime import WorkflowRuntime
 from .tools import WorkflowToolRegistry, builtin_tool_registry
@@ -36,4 +36,5 @@ __all__ = [
     "WorkflowPersistenceError", "WorkflowRuntime", "WorkflowToolRegistry", "builtin_tool_registry",
     "ModelAttempt", "NodeExecution", "RunRecord", "ToolExecution",
     "CandidateRecord", "CheckRecord", "ReviewRecord", "ApprovalRecord", "WorkflowReviewResponse", "ToolCitation", "validate_approval",
+    "WorkflowReservationRejected",
 ]

@@ -1,4 +1,4 @@
-# Agent Harness Studio · 正式前端（P4）
+# Agent Harness Studio · 正式前端（P5）
 
 从 `studio-demo` 的视觉与画布交互派生，使用原生 ES modules，不增加前端框架或运行依赖。应用、配置、版本、任务和工具证据均来自正式本地服务及 PostgreSQL；页面没有执行器、工具 handler 或本地模拟结果。
 
@@ -31,9 +31,9 @@ python -m agent_harness.studio serve --port 8321
 - 草稿和布局各有独立编辑号、串行自动保存与撤销。较晚返回的请求不会覆盖后续编辑。
 - 保存失败会明确显示原因和字段位置，修改保留在当前页面。可修正、重试、导出配置，或明确放弃修改后重新读取服务端。未保存时关闭页面会触发浏览器提示；刷新不会自动恢复尚未保存的编辑。
 - 版本保存经过服务端编译，保存版本不可变。可以比较版本、选择当前版本、恢复配置及布局到新草稿。
-- 运行绑定不可变快照，切换来源清空结果。URL 中保留应用、来源和任务 ID，刷新重新从服务端读取。轮询失败显示错误，不以旧结果或空列表替代。
+- 运行绑定不可变快照，切换来源清空结果。URL 中保留应用、来源和任务 ID，刷新重新从服务端读取。事件连接只读取进度，断线重连不重发任务。查询失败明确标注最后确认状态，不伪造完成。
 
-完整学习模板已支持程序检查、独立审核、0–3 次有限修订和精确批准交付；平台固定审核输出不可编辑。本阶段仅开放服务端模拟。真实模型、取消、完整恢复与 SSE 依赖后续阶段。旧演示格式迁移待 P6，正式导入只接受 v1 交换文件。
+完整学习模板已支持程序检查、独立审核、0–3 次有限修订和精确批准交付；平台固定审核输出不可编辑。P5 已支持取消确认、原快照重试、累计额度、SSE 与实际档案预检。真实模式默认停止，另行授权和预算后才可运行；本轮未调用真实供应商。旧演示格式迁移待 P6，正式导入只接受 v1 交换文件。
 
 ## 维护与验证
 
@@ -46,12 +46,12 @@ python scripts/build_studio_web.py --check
 npm --prefix studio-web test
 
 # 先启动连接独立测试库的正式服务，再用实际 Chrome 操作
-STUDIO_URL=http://127.0.0.1:8324/ npm --prefix studio-web run test:browser
+STUDIO_URL=http://127.0.0.1:8325/ npm --prefix studio-web run test:browser
 ```
 
-浏览器测试会在所选数据库创建验收应用与任务，需使用独立测试库。默认 Chrome 路径为 macOS 安装位置，可设置 `STUDIO_CHROME_PATH`；截图／报告默认写入忽略目录 `.verification/studio/P4/browser/`，可用 `STUDIO_BROWSER_OUTPUT` 修改输出位置。
+浏览器测试会在所选数据库创建验收应用与任务，需使用独立测试库。默认 Chrome 路径为 macOS 安装位置，可设置 `STUDIO_CHROME_PATH`；截图／报告默认写入忽略目录 `.verification/studio/P5/browser/`，可用 `STUDIO_BROWSER_OUTPUT` 修改输出位置。
 
-目录划分：`src/api/` 为唯一 HTTP 访问层，`src/state/` 管理加载、编辑与并发保存，`src/features/model.js` 处理配置编辑，`src/app.js` 提供视图、交互和服务端任务轮询；`styles.css` 保留演示设计并扩展正式状态样式。构建结果位于 `src/agent_harness/studio/static/`，必须和源码同步提交。
+目录划分：`src/api/` 为唯一 HTTP 访问层，`src/state/` 管理加载、编辑与并发保存，`src/features/model.js` 处理配置编辑，`src/app.js` 提供视图、交互和服务端任务查询与事件订阅；`styles.css` 保留演示设计并扩展正式状态样式。构建结果位于 `src/agent_harness/studio/static/`，必须和源码同步提交。
 
 实际验收与限制见 [实施记录](../docs/studio/IMPLEMENTATION_STATUS.md)。`studio-demo` 仍独立运行，其历史文件没有改动。
 
@@ -62,3 +62,11 @@ STUDIO_URL=http://127.0.0.1:8324/ npm --prefix studio-web run test:browser
 ![候选、检查与批准](preview-review.png)
 
 运行设置支持最多修订 0–3 次；修订和审核沿用同一任务预算。服务和数据库需先明确应用新增迁移。规则、工具证据和批准绑定的细节见 [审核指南](../docs/studio/WORKFLOW_REVIEW.md)。
+
+## 取消、重试与累计额度
+
+使用「自定义角色文案」模板，填写输入并选择「延迟 3 秒」夹具，提交后可取消；页面等待服务端终态后才显示已取消。取消、超时及未知结果保留计次。结束后「使用原快照重试」创建新任务，显示 retry_of；当前草稿和表单改变不会影响原输入。刷新、离开页面或网络断开不取消任务，也不重新提交。
+
+![取消确认与实际记录](preview-cancel.png)
+
+顶部「累计额度」显示模拟／真实两个账户，调整总上限需填写依据并核对编辑号，消耗不会清零。运行条件检查只验证档案、模式、工具、授权与余额，不调用模型。模型尝试、已记录 HTTP、工具调用和未知用量分别展示。详见 [任务可靠性指南](../docs/studio/JOBS_AND_RELIABILITY.md)。

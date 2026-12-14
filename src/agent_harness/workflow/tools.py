@@ -11,7 +11,7 @@ from agent_harness.tools import Tool, ToolModel
 from .catalog import builtin_tool_catalog, parse_tool_catalog
 from .compiler import canonical_json
 from .errors import WorkflowIssue, WorkflowValidationError
-from .models import (ToolExecution, WorkflowExecutionError, WorkflowPersistenceError,
+from .models import (ToolExecution, WorkflowExecutionError, WorkflowPersistenceError, WorkflowReservationRejected,
                      execution_error, new_id, persist, timestamp)
 from .schema_types import validate_instance
 
@@ -105,7 +105,12 @@ class ToolRunner:
                 if record.error is None:
                     record.error = WorkflowIssue(code="tool_budget_exceeded", message="Tool call budget exhausted", node_id=node.id, field_path="")
                 record.finished_at = timestamp()
-            await persist(self.store.save_tool_execution, record)
+            try:
+                await persist(self.store.save_tool_execution, record)
+            except WorkflowReservationRejected as rejected:
+                self.budget.reject_reservation("tool", record.ordinal)
+                record = rejected.record
+                self.records[-1] = record
         if not record.charged:
             return record
         try:
@@ -142,10 +147,12 @@ class ToolRunner:
             record.status = "completed"
         except asyncio.TimeoutError:
             record.status = "failed"
+            record.outcome_unknown = True
             code = "deadline_exceeded" if asyncio.get_running_loop().time() >= self.budget.deadline else "tool_timeout"
             record.error = WorkflowIssue(code=code, message="Tool execution exceeded its deadline", node_id=node.id, field_path="")
         except asyncio.CancelledError as cancelled:
             record.status = "cancelled"
+            record.outcome_unknown = True
             record.finished_at = timestamp()
             try:
                 await persist(self.store.save_tool_execution, record)

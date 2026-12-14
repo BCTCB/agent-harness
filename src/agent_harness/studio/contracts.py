@@ -40,6 +40,7 @@ class LayoutUpdate(Spec):
 class RevisionCreate(Spec):
     edit_version: int = Field(ge=1)
     notes: str = Field(default="", max_length=4000)
+    mode: Literal["simulate", "live"] = "simulate"
 
 
 class RevisionSelection(Spec):
@@ -83,3 +84,15 @@ class CopyApplication(Spec):
 class ApplicationMetadata(Spec):
     name: Text
     description: str
+
+
+class BudgetLimitUpdate(Spec):
+    edit_version: int = Field(ge=1)
+    model_limit: int = Field(ge=0, le=1000000000)
+    tool_limit: int = Field(ge=0, le=1000000000)
+    authorization: Text = Field(max_length=1000)
+
+
+class PreflightRequest(Spec):
+    source: Annotated[DraftSource | RevisionSource, Field(discriminator="kind")]
+    mode: Literal["simulate", "live"]

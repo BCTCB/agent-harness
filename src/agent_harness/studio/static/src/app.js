@@ -1,4 +1,5 @@
 import {StudioAPI, APIError} from './api/studio-api.js';
+import {RunEvents} from './api/run-events.js';
 import {StudioStore, clone} from './state/store.js';
 import {labels, nodeIcons, references, referenceKey, inputSchema, addNode, parseForm, uid} from './features/model.js';
 import {icon} from './icons.js';
@@ -11,7 +12,7 @@ const query = new URLSearchParams(location.search);
 const ui = {view: query.get('view') || 'apps', node: null, edge: null, tab: 'config', inspect: innerWidth > 1000,
   palette: false, connect: null, connecting: false, busy: true, issues: [], modal: null,
   source: query.get('source') || 'draft', sourcePhase: 'empty', sourceConfig: null, sourceError: null,
-  fixture: 'schema_v1', runPhase: 'empty', run: null, requestedRun: null, runError: null, poll: null, runGeneration: 0,
+  fixture: 'schema_v1', runPhase: 'empty', run: null, requestedRun: null, runError: null, feed: null, streamStatus: '', runGeneration: 0, readSequence: 0, mode: 'simulate', retrySubmission: null,
   sourceGeneration: 0, submission: null, inputValues: {}, listPhase: 'ready', listError: null, search: '', filter: 'all'};
 const store = new StudioStore(api, event => event === 'save' ? renderSave() : render());
 const s = store.state;
@@ -74,8 +75,9 @@ function syncURL() {
   if (ui.requestedRun) params.set('run', ui.requestedRun);
   history.replaceState(null, '', '?' + params);
 }
-function cancelRead() { clearTimeout(ui.poll); ui.runGeneration++; ui.sourceGeneration++; }
-function clearRun() { clearTimeout(ui.poll); ui.runGeneration++; ui.run = null; ui.requestedRun = null; ui.runPhase = 'empty'; ui.runError = null; }
+function closeFeed() { if(ui.feed)ui.feed.close(); ui.feed=null; }
+function cancelRead() { closeFeed(); ui.runGeneration++; ui.sourceGeneration++; }
+function clearRun() { closeFeed(); ui.runGeneration++; ui.run = null; ui.requestedRun = null; ui.runPhase = 'empty'; ui.runError = null; ui.retrySubmission = null; ui.streamStatus = ''; }
 async function navigate(view) {
   if (active()&&['apps','use'].includes(view)) await store.flush();
   cancelRead(); ui.view = view; ui.modal = null; ui.issues = [];
@@ -96,7 +98,7 @@ async function loadLists() {
   render();
 }
 async function openApp(id) {
-  cancelRead(); clearRun(); ui.source = 'draft'; ui.sourceConfig = null; ui.sourcePhase = 'empty'; ui.sourceError = null; ui.submission = null;
+  cancelRead(); clearRun(); ui.source = 'draft'; ui.mode = 'simulate'; ui.sourceConfig = null; ui.sourcePhase = 'empty'; ui.sourceError = null; ui.submission = null;
   await store.open(id);
   if (s.phase !== 'ready') return;
   ui.view = 'editor'; ui.node = config().workflow.entry_node; ui.edge = null; ui.issues = []; ui.modal = null; ui.inspect = innerWidth>1000;
@@ -105,7 +107,7 @@ async function openApp(id) {
 }
 function nav(view, text, ico) { return `<button class="rail-btn ${ui.view === view ? 'active' : ''}" data-view="${view}" aria-label="${text}">${icon(ico)}<span>${text}</span></button>`; }
 function shell(content) {
-  return `<div class="shell"><aside class="rail"><div class="brandmark">${icon('layers')}</div><nav class="rail-nav" aria-label="主导航">${nav('apps', '应用', 'grid')}${nav('editor', '编排', 'workflow')}${nav('use', '使用', 'play')}${nav('tools', '工具', 'wrench')}${nav('runs', '记录', 'history')}${nav('versions', '版本', 'versions')}</nav><div class="rail-bottom">${btn('help', '指南', 'info', 'rail-btn')}</div></aside><main class="main-shell"><header class="topbar"><div class="row"><div class="wordmark">Agent Harness <span>Studio</span></div><span class="divider"></span><span class="crumb">我的工作空间</span></div><div class="top-actions"><span class="local-note">${icon('shield')}本地服务 · PostgreSQL</span><span class="badge blue">服务端模拟</span>${btn('import', '导入应用', 'upload', 'ghost sm')}</div></header>${content}</main></div>`;
+  return `<div class="shell"><aside class="rail"><div class="brandmark">${icon('layers')}</div><nav class="rail-nav" aria-label="主导航">${nav('apps', '应用', 'grid')}${nav('editor', '编排', 'workflow')}${nav('use', '使用', 'play')}${nav('tools', '工具', 'wrench')}${nav('runs', '记录', 'history')}${nav('versions', '版本', 'versions')}</nav><div class="rail-bottom">${btn('help', '指南', 'info', 'rail-btn')}</div></aside><main class="main-shell"><header class="topbar"><div class="row"><div class="wordmark">Agent Harness <span>Studio</span></div><span class="divider"></span><span class="crumb">我的工作空间</span></div><div class="top-actions"><span class="local-note">${icon('shield')}本地服务 · PostgreSQL</span><span class="badge blue">${s.capabilities?.live_enabled?'真实接入已授权':'真实接入已停止'}</span>${btn('budgets','累计额度','shield','ghost sm')}${btn('import', '导入应用', 'upload', 'ghost sm')}</div></header>${content}</main></div>`;
 }
 function header() {
   const a = active().application;
@@ -184,7 +186,7 @@ function toolsView() {
     return `<article class="surface" data-tool="${e(tool.tool_id)}"><div class="row between wrap"><div class="row"><span class="node-icon violet">${icon('wrench')}</span><h3>${e(tool.name)}</h3><span class="badge">v${e(tool.version)}</span></div><label class="switch-row"><input type="checkbox" name="binding:${e(tool.tool_id)}" ${binding&&binding.enabled?'checked':''}>应用启用</label></div><p>${e(tool.description)}</p><p class="help mono">${e(tool.tool_id)} · ${e(tool.supported_modes.join(' / '))} · 只读</p>${tool.tool_id==='question_bank'?notice('固定分数题库模拟（mock-only），不是数据库查询；没有真实 handler。','warning'):notice('调用时执行服务端纯函数；结果以实际记录为准。')}<details><summary>参数与结果 Schema（只读）</summary><div class="schema-columns"><pre>${json(tool.parameters_schema)}</pre><pre>${json(tool.result_schema)}</pre></div></details><div class="row wrap">${btn('new-role','配置角色授权','users','ghost sm')}${btn('add-tool-node','添加工具节点','plus','soft sm',`data-id="${e(tool.tool_id)}"`)}</div></article>`;
   }).join('')}</div><div id="save-errors"></div><div id="save-state" class="workspace-footer"></div></section>`;
 }
-function sourceOptions() { return [{value:'draft',label:'当前草稿（冻结为预览快照）'},...active().revisions.map(r=>({value:r.id,label:`已保存版本 v${r.version}`}))]; }
+function sourceOptions() { return [{value:'draft',label:'当前草稿（冻结为预览快照）'},...active().revisions.map(r=>({value:r.id,label:`已保存版本 v${r.version} · ${r.mode==='live'?'真实':'模拟'}`}))]; }
 function formControl(key,item,required) {
   const name='input:'+key, defaultValue=Object.hasOwn(ui.inputValues,key)?ui.inputValues[key]:'default' in item?item.default:'';
   const attrs=`${required?'required':''} ${'minimum' in item?'min="'+item.minimum+'"':''} ${'maximum' in item?'max="'+item.maximum+'"':''} ${'minLength' in item?'minlength="'+item.minLength+'"':''} ${'maxLength' in item?'maxlength="'+item.maxLength+'"':''}`;
@@ -200,7 +202,7 @@ function useView() {
   else if(ui.sourcePhase==='error') form=notice('来源读取失败：'+ui.sourceError.message,'error')+btn('reload-source','重新读取来源','history','sm');
   else if(ui.sourcePhase==='ready') {
     const schema=inputSchema(ui.sourceConfig);
-    form=`<form id="use-form"><h3>任务输入</h3>${Object.entries(schema.properties).map(([key,item])=>field((item.title||key)+(schema.required.includes(key)?' *':''),formControl(key,item,schema.required.includes(key)),item.description||'')).join('')}${field('运行模式',select('mode',[{value:'simulate',label:'服务端模拟'}],'simulate'),s.capabilities.live_enabled?'':'真实调用尚未开放。')}${field('服务端夹具',select('fixture',s.capabilities.fixtures.map(id=>({value:id,label:({schema_v1:'结构化输出示例',tools_learning_v1:'工具节点学习示例',invalid_json_v1:'无效 JSON（失败验证）',learning_pass_v1:'受控学习：直接通过',learning_revise_v1:'受控学习：18→15 修订通过',learning_exhaust_v1:'受控学习：修订耗尽',learning_reject_v1:'受控学习：独立审核拒绝'})[id]})),ui.fixture),'夹具只替换模型响应，图、工具授权和执行记录均由服务端处理。')}<button class="btn primary" type="submit" ${ui.busy||ui.submission?'disabled':''}>${icon('play')}${ui.busy?'正在提交…':'提交任务'}</button><p class="help">取消与重跑将在 P5 完善；离开页面不会取消服务端任务。</p></form>`;
+    form=`<form id="use-form"><h3>任务输入</h3>${Object.entries(schema.properties).map(([key,item])=>field((item.title||key)+(schema.required.includes(key)?' *':''),formControl(key,item,schema.required.includes(key)),item.description||'')).join('')}${field('运行模式',select('mode',modeOptions(),ui.mode,ui.source!=='draft'?'disabled':''),'真实接入需服务端明确授权、可用档案与累计额度。')}${ui.mode==='simulate'?field('服务端夹具',select('fixture',s.capabilities.fixtures.map(id=>({value:id,label:({schema_v1:'结构化输出示例',slow_schema_v1:'延迟 3 秒（取消与重连验证）',tools_learning_v1:'工具节点学习示例',invalid_json_v1:'无效 JSON（失败验证）',learning_pass_v1:'受控学习：直接通过',learning_revise_v1:'受控学习：18→15 修订通过',learning_exhaust_v1:'受控学习：修订耗尽',learning_reject_v1:'受控学习：独立审核拒绝'})[id]})),ui.fixture),'夹具只替换模型响应，图、工具授权和执行记录均由服务端处理。'):notice(s.capabilities.live_enabled?'将使用服务端实际模型档案。':'真实接入仍处于停止状态。','warning')}<div class="row wrap">${btn('preflight','检查运行条件','shield','soft')}<button class="btn primary" type="submit" ${ui.busy||ui.submission||(ui.mode==='live'&&!s.capabilities.live_enabled)?'disabled':''}>${icon('play')}${ui.busy?'正在提交…':'提交任务'}</button></div><p class="help">离开或刷新页面不会取消任务；取消后等待服务端确认。重试会使用原任务的快照和输入。</p></form>`;
   } else form=notice('请选择运行来源。');
   return `<section class="content-page"><div class="source-banner">${icon('versions')}运行绑定所选来源的不可变快照；草稿后续编辑不会改写历史结果。</div>${ui.issues.length?issueList(ui.issues):''}<div class="use-layout"><div class="surface">${field('运行来源',select('source',sourceOptions(),ui.source,ui.busy||ui.submission?'disabled':''))}${form}${ui.submission?notice('提交尚未确认。重试会复用原请求和幂等标识，避免重复创建任务。','warning')+btn('retry-submit','重试原提交','play','soft')+btn('abandon-submit','解除提交锁定','close','ghost sm'):''}</div><div id="run-panel" class="surface">${runPanel()}</div></div></section>`;
 }
@@ -218,9 +220,9 @@ function runPanel() {
   if(ui.runPhase==='loading') return `<div class="result-empty"><span class="spinner"></span><p>正在读取服务端执行记录…</p></div>`;
   if(ui.runPhase==='error') return notice('运行记录读取失败：'+ui.runError.message,'error')+btn('retry-run','重新读取','history','sm');
   if(!ui.run) return `<div class="result-empty"><span class="node-icon">${icon('play')}</span><h3>让流程开始工作</h3><p>填写左侧输入并提交，结果与工具证据将从服务端读取。</p></div>`;
-  const {record:r,snapshot,executions,attempts,tools,candidates,checks,reviews,approvals}=ui.run;
+  const {record:r,snapshot,executions,attempts,tools,candidates,checks,reviews,approvals,httpRequests}=ui.run;
   const completed=r.status==='completed';
-  return `<div class="plan-header"><div class="row between wrap"><h3>任务结果</h3>${badge(r.status)}</div><p class="help">${e(sourceLabel(r,snapshot))} · ${e(r.mode)} · ${e(r.fixture_id)}</p><p class="help mono">${e(r.run_id)}</p><p class="help mono">快照 ${e(snapshot.id)} · ${e(r.semantic_hash.slice(0,16))}</p></div><div class="metrics-strip"><div><strong>${r.model_attempts} / ${r.max_model_attempts}</strong><span>模型尝试</span></div><div><strong>${r.tool_calls} / ${r.max_tool_calls}</strong><span>工具调用</span></div><div><strong>${r.agent_steps}</strong><span>Agent 步骤</span></div><div><strong>${attempts.length&&attempts.every(a=>a.usage!==null)?e(JSON.stringify(attempts.map(a=>a.usage))):'未知'}</strong><span>模型用量</span></div></div>${r.error?notice(r.error.code+' · '+r.error.message,'error'):''}${completed?`<h4>交付数据</h4><pre class="result-json">${json(r.output)}</pre>`:notice(['accepted','running'].includes(r.status)?'服务端正在执行，页面通过轮询读取进度。':'本次任务未成功交付。',completed?'':'warning')}<div class="row wrap">${btn('export-run','导出执行证据','download','ghost sm')}${btn('cancel-unavailable','取消任务（P5）','stop','ghost sm','disabled')}</div>${reviewEvidence(candidates,checks,reviews,approvals)}<details open><summary>节点执行 · ${executions.length}</summary>${executions.map(ex=>`<article class="trace-card"><div class="row between"><strong>${e(ex.node_id)} · ${labels[ex.node_type]}</strong>${badge(ex.status)}</div>${ex.error?notice(ex.error.code+' · '+ex.error.message,'error'):''}<details><summary>输入 / 输出</summary><pre>${json({inputs:ex.inputs,output:ex.output})}</pre></details></article>`).join('')||'<p class="help">尚无节点记录。</p>'}</details><details open><summary>工具调用证据 · ${tools.length}</summary>${tools.map(call=>`<article class="trace-card" data-call="${e(call.call_id)}"><div class="row between wrap"><strong>${e(call.tool_id)} · v${e(call.version)}</strong>${badge(call.status)}</div><p class="help">${call.owner==='agent'?'Agent 内部调用':'显式工具节点'} · 节点 ${e(call.node_id)} · 角色 ${call.role_id===null?'无':e(call.role_id)} · ${e(call.mode)} · ${call.charged?'已计次':'未执行 / 未计次'}</p><p class="help mono">${e(call.call_id)} / ${e(call.execution_id)}</p>${call.error?notice(call.error.code+' · '+call.error.message,'error'):''}<details open><summary>实际参数 / 结果 / 错误</summary><pre>${json({arguments:call.arguments,output:call.output,error:call.error})}</pre></details></article>`).join('')||'<p class="help">本次没有工具调用记录。</p>'}</details><details><summary>模型尝试 · ${attempts.length}</summary>${attempts.map(attempt=>`<div class="trace-card"><div class="row between"><strong>#${attempt.ordinal} · ${e(attempt.model_profile)} · ${"purpose" in attempt?(attempt.purpose==='review'?'独立审核':'生成'):'旧记录'}</strong>${badge(attempt.status)}</div><pre>${json(attempt)}</pre></div>`).join('')}</details><details><summary>冻结配置与输入</summary><pre>${json({inputs:r.inputs,config:snapshot.config})}</pre></details>`;
+  return `<div class="plan-header"><div class="row between wrap"><h3>任务结果</h3>${badge(r.status)}</div><p class="help">${e(sourceLabel(r,snapshot))} · ${e(r.mode)}${r.fixture_id?' · '+e(r.fixture_id):''}</p>${r.retry_of?`<p class="help mono">重试来源 ${e(r.retry_of)}</p>`:''}<p class="help">${e(ui.streamStatus)}${ui.runError?' · 最后已确认的状态':''} · 截止 ${when(r.deadline_at)}</p><p class="help mono">${e(r.run_id)}</p><p class="help mono">快照 ${e(snapshot.id)} · ${e(r.semantic_hash.slice(0,16))}</p></div><div class="metrics-strip"><div><strong>${r.model_attempts} / ${r.max_model_attempts}</strong><span>模型尝试</span></div><div><strong>${r.tool_calls} / ${r.max_tool_calls}</strong><span>工具调用</span></div><div><strong>${r.agent_steps}</strong><span>Agent 步骤</span></div><div><strong>${attempts.length&&attempts.every(a=>a.usage!==null)?e(JSON.stringify(attempts.map(a=>a.usage))):'未知'}</strong><span>模型用量</span></div><div><strong>${httpRequests.length}</strong><span>已记录 HTTP</span></div></div>${ui.runError?notice('进度读取失败：'+ui.runError.message+'。当前展示最后已确认的记录。','error')+btn('retry-run','重新读取','history','sm'):''}${ui.feed?.closed&&['accepted','running'].includes(r.status)?btn('retry-run','重新连接事件','history','sm'):''}${r.error?notice(r.error.code+' · '+r.error.message,'error'):''}${completed?`<h4>交付数据</h4><pre class="result-json">${json(r.output)}</pre>`:notice(['accepted','running'].includes(r.status)?'服务端正在执行；事件连接只读取进度，断开不会终止任务。':'本次任务未成功交付。',completed?'':'warning')}<div class="row wrap">${btn('export-run','导出执行证据','download','ghost sm')}${['accepted','running'].includes(r.status)?btn('cancel-run','取消任务','stop','ghost danger sm'):btn('rerun',ui.retrySubmission?'重发未确认的重试':'使用原快照重试','play','soft')}</div>${notice('逻辑尝试、已记录 HTTP 与供应商用量分别核对；未知用量不折算金额。P5 之前的任务没有 HTTP 记录。')}${reviewEvidence(candidates,checks,reviews,approvals)}<details open><summary>节点执行 · ${executions.length}</summary>${executions.map(ex=>`<article class="trace-card"><div class="row between"><strong>${e(ex.node_id)} · ${labels[ex.node_type]}</strong>${badge(ex.status)}</div>${ex.error?notice(ex.error.code+' · '+ex.error.message,'error'):''}<details><summary>输入 / 输出</summary><pre>${json({inputs:ex.inputs,output:ex.output})}</pre></details></article>`).join('')||'<p class="help">尚无节点记录。</p>'}</details><details open><summary>工具调用证据 · ${tools.length}</summary>${tools.map(call=>`<article class="trace-card" data-call="${e(call.call_id)}"><div class="row between wrap"><strong>${e(call.tool_id)} · v${e(call.version)}</strong>${badge(call.status)}</div><p class="help">${call.owner==='agent'?'Agent 内部调用':'显式工具节点'} · 节点 ${e(call.node_id)} · 角色 ${call.role_id===null?'无':e(call.role_id)} · ${e(call.mode)} · ${call.charged?'已计次':'未执行 / 未计次'}${call.outcome_unknown?' · 结果未知':''}</p><p class="help mono">${e(call.call_id)} / ${e(call.execution_id)}</p>${call.error?notice(call.error.code+' · '+call.error.message,'error'):''}<details open><summary>实际参数 / 结果 / 错误</summary><pre>${json({arguments:call.arguments,output:call.output,error:call.error})}</pre></details></article>`).join('')||'<p class="help">本次没有工具调用记录。</p>'}</details><details><summary>模型尝试 · ${attempts.length}</summary>${attempts.map(attempt=>`<div class="trace-card"><div class="row between"><strong>#${attempt.ordinal} · ${e(attempt.model_profile)} · ${"purpose" in attempt?(attempt.purpose==='review'?'独立审核':'生成'):'旧记录'}</strong>${badge(attempt.status)}</div><pre>${json(attempt)}</pre></div>`).join('')}</details><details><summary>已记录 HTTP · ${httpRequests.length}</summary><pre>${json(httpRequests)}</pre></details><details><summary>冻结配置与输入</summary><pre>${json({inputs:r.inputs,config:snapshot.config})}</pre></details>`;
 }
 function runsView() {
   if(ui.listPhase!=='ready')return `<section class="content-page">${ui.listPhase==='loading'?notice('正在读取运行列表…'):notice('运行列表读取失败：'+ui.listError.message,'error')+btn('refresh-runs','重新读取','history','sm')}</section>`;
@@ -229,7 +231,7 @@ function runsView() {
 }
 function versionsView() {
   if(ui.listPhase!=='ready')return `<section class="content-page">${ui.listPhase==='loading'?notice('正在读取版本列表…'):notice('版本列表读取失败：'+ui.listError.message,'error')+btn('refresh-runs','重新读取','history','sm')}</section>`;
-  return `<section class="content-page"><div class="section-top"><div><h2>版本管理</h2><p class="page-description">保存时由服务端校验并冻结配置、权限、布局与编译计划。</p></div>${btn('save-version','保存版本','save','primary')}</div><div class="stack">${active().revisions.slice().reverse().map(r=>`<article class="surface"><div class="row between wrap"><div class="row"><h3>v${r.version}</h3>${active().application.current_revision_id===r.id?'<span class="badge green">当前版本</span>':''}<span class="help">${when(r.created_at)}</span></div><div class="row wrap">${btn('revision-view','查看与比较','versions','sm',`data-id="${r.id}"`)}${btn('select-version','设为当前','check','ghost sm',`data-id="${r.id}"`)}${btn('restore-version','恢复至草稿','history','ghost sm',`data-id="${r.id}"`)}</div></div><p>${e(r.notes)}</p><p class="help mono">${e(r.semantic_hash)}</p></article>`).join('')||notice('还没有保存的版本。校验草稿后保存第一个版本。')}</div></section>`;
+  return `<section class="content-page"><div class="section-top"><div><h2>版本管理</h2><p class="page-description">保存时由服务端校验并冻结配置、权限、布局与编译计划。</p></div>${btn('save-version','保存版本','save','primary')}</div><div class="stack">${active().revisions.slice().reverse().map(r=>`<article class="surface"><div class="row between wrap"><div class="row"><h3>v${r.version}</h3><span class="badge">${r.mode==='live'?'真实':'模拟'}</span>${active().application.current_revision_id===r.id?'<span class="badge green">当前版本</span>':''}<span class="help">${when(r.created_at)}</span></div><div class="row wrap">${btn('revision-view','查看与比较','versions','sm',`data-id="${r.id}"`)}${btn('select-version','设为当前','check','ghost sm',`data-id="${r.id}"`)}${btn('restore-version','恢复至草稿','history','ghost sm',`data-id="${r.id}"`)}</div></div><p>${e(r.notes)}</p><p class="help mono">${e(r.semantic_hash)}</p></article>`).join('')||notice('还没有保存的版本。校验草稿后保存第一个版本。')}</div></section>`;
 }
 function render() {
   fieldSequence=0;
@@ -247,25 +249,38 @@ async function loadSource(source) {
   ui.source=source; ui.sourcePhase='loading'; ui.sourceConfig=null; ui.sourceError=null; ui.inputValues={}; syncURL(); render();
   try {
     if(source==='draft') {await store.flush(); if(generation!==ui.sourceGeneration)return; ui.sourceConfig=clone(config());}
-    else {const revision=await api.revision(active().application.id,source); if(generation!==ui.sourceGeneration)return; ui.sourceConfig=revision.config;}
+    else {const revision=await api.revision(active().application.id,source); if(generation!==ui.sourceGeneration)return; ui.sourceConfig=revision.config; ui.mode=revision.plan.mode;}
     ui.sourcePhase='ready';
   } catch(error) {if(generation!==ui.sourceGeneration)return; ui.sourcePhase='error';ui.sourceError=error;}
   render();
 }
-async function loadRun(id, polling=false) {
-  clearTimeout(ui.poll);
+function paintRun() {const panel=$('#run-panel');if(panel)panel.innerHTML=runPanel();}
+async function loadRun(id, background=false) {
   ui.requestedRun=id;syncURL();
-  const generation=polling?ui.runGeneration:++ui.runGeneration;
-  if(!polling){ui.runPhase='loading';ui.run=null;ui.runError=null;render();}
+  const generation=background?ui.runGeneration:++ui.runGeneration, read=++ui.readSequence;
+  if(!background){closeFeed();ui.runPhase='loading';ui.run=null;ui.runError=null;render();}
   try {
-    const [record,snapshot,executions,attempts,tools,candidates,checks,reviews,approvals]=await Promise.all([api.run(id),api.snapshot(id),api.executions(id),api.attempts(id),api.tools(id),api.candidates(id),api.checks(id),api.reviews(id),api.approvals(id)]);
-    if(generation!==ui.runGeneration)return;
+    const [record,snapshot,executions,attempts,tools,candidates,checks,reviews,approvals,httpRequests]=await Promise.all([api.run(id),api.snapshot(id),api.executions(id),api.attempts(id),api.tools(id),api.candidates(id),api.checks(id),api.reviews(id),api.approvals(id),api.httpRequests(id)]);
+    if(generation!==ui.runGeneration||read!==ui.readSequence)return;
     if(record.application_id!==active().application.id) throw new Error('任务不属于当前应用。');
-    ui.run={record,snapshot,executions,attempts,tools,candidates,checks,reviews,approvals};ui.runPhase='ready';ui.runError=null;
-    syncURL(); const panel=$('#run-panel'); if(panel)panel.innerHTML=runPanel();else render();
-    if(['accepted','running'].includes(record.status))ui.poll=setTimeout(()=>loadRun(id,true),600);
-    else {await store.refreshLists(); if(generation===ui.runGeneration&&ui.view==='runs')render();}
-  } catch(error){if(generation!==ui.runGeneration)return;ui.runPhase='error';ui.run=null;ui.runError=error;render();}
+    ui.run={record,snapshot,executions,attempts,tools,candidates,checks,reviews,approvals,httpRequests};ui.runPhase='ready';ui.runError=null;
+    if(['accepted','running'].includes(record.status)) {
+      if(!ui.feed)ui.feed=new RunEvents(id,record.sequence,()=>generation===ui.runGeneration?loadRun(id,true):undefined,status=>{if(generation===ui.runGeneration){ui.streamStatus=status;paintRun();}});
+    } else {closeFeed();ui.streamStatus='记录已提交';}
+    syncURL();paintRun();
+    if(!['accepted','running'].includes(record.status)){await store.refreshLists();if(generation===ui.runGeneration&&ui.view==='runs')render();}
+  } catch(error){
+    if(generation!==ui.runGeneration||read!==ui.readSequence)return;
+    ui.runError=error;
+    if(background&&ui.run){ui.runPhase='ready';paintRun();}
+    else {closeFeed();ui.runPhase='error';ui.run=null;render();}
+  }
+}
+function modeOptions() {return [{value:'simulate',label:'服务端模拟'},{value:'live',label:s.capabilities.live_enabled?'真实供应商':'真实供应商（已停止）'}];}
+function selectedSource() {return ui.source==='draft'?{kind:'draft',edit_version:store.channels.config.version}:{kind:'revision',revision_id:ui.source};}
+async function showBudgets() {
+  const accounts=await api.budgets(), changes=await Promise.all(accounts.map(a=>api.budgetChanges(a.id)));
+  modal('budgets',{accounts,changes});
 }
 
 function modal(type, data={}) { ui.modal={type,...data}; renderModal(); }
@@ -283,10 +298,10 @@ function renderModal() {
     title='删除应用';submit='删除应用';body=notice(`删除「${m.application.name}」后将不再出现在列表中。已有记录保留在服务端，当前没有恢复入口。`,'warning');
   } else if(m.type==='role') {
     const r=m.role;title=m.isNew?'新建角色':'编辑角色';
-    body=field('角色名称',input('name',r.name,'required'))+field('模型配置',select('model_profile',s.profiles.filter(p=>p.mode==='simulate').map(p=>({value:p.id,label:p.id})),r.model_profile),'这里只显示服务端公开的配置名称，不包含密钥。')+field('角色提示词',textarea('prompt',r.prompt,'required'))+field('上下文字符上限',input('max_context_chars',r.max_context_chars,'type="number" min="1" required'))+`<h4>允许内部调用的工具</h4>${s.catalog.tools.map(t=>`<label class="switch-row"><input type="checkbox" name="allowed_tools" value="${e(t.tool_id)}" ${r.allowed_tools.includes(t.tool_id)?'checked':''}>${e(t.name)} · v${e(t.version)}</label>`).join('')}<p class="help">应用启用绑定且节点 tool_mode=auto 才可见这些工具。多个 Agent 可复用同一个角色。</p>${!m.isNew?btn('delete-role','删除角色','trash','ghost danger sm',`data-id="${e(r.id)}"`):''}`;
+    body=field('角色名称',input('name',r.name,'required'))+field('模型配置',select('model_profile',s.profiles.map(p=>({value:p.id,label:p.id+' · '+(p.mode==='live'?'真实':'模拟')+(p.configured?'':' · 未配置')})),r.model_profile),'这里只显示服务端公开的配置名称，不包含密钥。')+field('角色提示词',textarea('prompt',r.prompt,'required'))+field('上下文字符上限',input('max_context_chars',r.max_context_chars,'type="number" min="1" required'))+`<h4>允许内部调用的工具</h4>${s.catalog.tools.map(t=>`<label class="switch-row"><input type="checkbox" name="allowed_tools" value="${e(t.tool_id)}" ${r.allowed_tools.includes(t.tool_id)?'checked':''}>${e(t.name)} · v${e(t.version)}</label>`).join('')}<p class="help">应用启用绑定且节点 tool_mode=auto 才可见这些工具。多个 Agent 可复用同一个角色。</p>${!m.isNew?btn('delete-role','删除角色','trash','ghost danger sm',`data-id="${e(r.id)}"`):''}`;
   } else if(m.type==='settings') {
     title='运行设置';const ex=config().execution;
-    body=Object.entries({max_model_attempts:'模型尝试预算',max_tool_calls:'工具调用预算',timeout_seconds:'任务超时（秒）',tool_timeout_seconds:'单工具超时（秒）',protocol_retries:'协议重试次数'}).map(([key,label])=>field(label,input(key,ex[key],`type="number" required min="${key==='max_tool_calls'||key==='protocol_retries'?0:1}"`))).join('')+`<label class="switch-row"><input type="checkbox" name="require_approval" ${ex.require_approval?'checked':''}>交付需要当前精确候选的独立审核批准</label>`+config().workflow.revision_regions.map(region=>field(region.id+' · 最多修订次数',input('region:'+region.id,region.max_revisions,'type="number" min="0" max="3" required'))).join('')+field('修订区域（完整 JSON）',textarea('regions',JSON.stringify(config().workflow.revision_regions,null,2)), '声明候选、审核、路由、修订、反馈边与 required 检查。普通反馈环不允许绕过区域。');
+    body=btn('budgets','查看累计额度','shield','soft')+Object.entries({max_model_attempts:'模型尝试预算',max_tool_calls:'工具调用预算',timeout_seconds:'任务超时（秒）',tool_timeout_seconds:'单工具超时（秒）',protocol_retries:'协议重试次数'}).map(([key,label])=>field(label,input(key,ex[key],`type="number" required min="${key==='max_tool_calls'||key==='protocol_retries'?0:1}"`))).join('')+`<label class="switch-row"><input type="checkbox" name="require_approval" ${ex.require_approval?'checked':''}>交付需要当前精确候选的独立审核批准</label>`+config().workflow.revision_regions.map(region=>field(region.id+' · 最多修订次数',input('region:'+region.id,region.max_revisions,'type="number" min="0" max="3" required'))).join('')+field('修订区域（完整 JSON）',textarea('regions',JSON.stringify(config().workflow.revision_regions,null,2)), '声明候选、审核、路由、修订、反馈边与 required 检查。普通反馈环不允许绕过区域。');
   } else if(m.type==='schema') {
     title='编辑 Schema · '+m.id;wide=true;
     body=field('封闭对象 JSON Schema',textarea('schema',JSON.stringify(config().schemas[m.id],null,2),'rows="20" required'))+notice('对象需包含 properties、required 与 additionalProperties:false；支持范围由正式契约校验。工具目录的 Schema 不可编辑。');
@@ -300,8 +315,14 @@ function renderModal() {
     title='添加输入映射';body=field('传入任务的字段名',input('key','','required'))+field('数据来源',refSelect('reference',{source:'input',path:[]},'required'));
   } else if(m.type==='edge') {
     title='添加连线';body=field('起点',select('source',nodes().map(n=>({value:n.id,label:n.name})),ui.node||nodes()[0].id))+field('终点',select('target',nodes().map(n=>({value:n.id,label:n.name})),nodes()[nodes().length-1].id))+field('分支',select('branch',['next','pass','revise','reject','feedback'],'next'));
+  } else if(m.type==='budgets') {
+    title='累计额度';submit=null;wide=true;
+    body=notice('每次受理先记账。失败、取消、超时或结果未知均不退还；额度调整不会清零消耗，也不会开启真实调用。')+m.accounts.map((a,i)=>`<article class="trace-card" data-budget="${e(a.id)}"><div class="row between"><h3>${a.id==='live'?'真实接入':'服务端模拟'}</h3>${btn('budget-edit','调整上限','edit','sm',`data-id="${e(a.id)}"`)}</div><p>模型 ${a.model_used} / ${a.model_limit} · 工具 ${a.tool_used} / ${a.tool_limit}</p><details><summary>调整记录 · ${m.changes[i].length}</summary><pre>${json(m.changes[i])}</pre></details></article>`).join('');
+  } else if(m.type==='budget-edit') {
+    title='调整累计上限 · '+m.account.id;const a=m.account;
+    body=notice(`已受理：模型 ${a.model_used} 次，工具 ${a.tool_used} 次。请输入累计总上限。`)+field('模型累计上限',input('model_limit',a.model_limit,`type="number" min="${a.model_used}" max="1000000000" required`))+field('工具累计上限',input('tool_limit',a.tool_limit,`type="number" min="${a.tool_used}" max="1000000000" required`))+field('调整依据',textarea('authorization','','required maxlength="1000"'),'记录本次调整理由或授权编号，请勿填写密钥。');
   } else if(m.type==='save-version') {
-    title='保存不可变版本';submit='校验并保存';body=field('版本说明',textarea('notes','','maxlength="4000"'))+notice('先保存草稿和布局，再由服务端编译。校验失败时不会创建版本。');
+    title='保存不可变版本';submit='校验并保存';body=field('编译模式',select('mode',modeOptions(),ui.mode),'模式随版本冻结；保存版本不会调用模型。')+field('版本说明',textarea('notes','','maxlength="4000"'))+notice('先保存草稿和布局，再由服务端编译。校验失败时不会创建版本。');
   } else if(m.type==='revision') {
     title='版本 v'+m.revision.version+' · 与草稿比较';submit=null;wide=true;
     const changed=JSON.stringify(m.revision.config)!==JSON.stringify(config());
@@ -312,7 +333,7 @@ function renderModal() {
     title='重新读取服务端';submit='放弃修改并读取';body=notice('尚未保存的页面修改将被放弃。可先关闭此窗口并导出当前配置。','warning');
   } else if(m.type==='help') {
     title='工作台使用指南';submit=null;
-    body=`<div class="stack">${notice('新建应用 → 配置输入和角色 → 添加节点与连线 → 设置输入映射 → 校验 → 保存版本 → 使用应用。')}${notice('工具示例请选择「工具节点示例」模板及 tools_learning_v1 夹具。question_bank 是固定模拟题库，sum_minutes 执行服务端纯函数。')}${notice('本阶段支持 start / agent(generate、review) / tool / condition / end。完整学习模板已支持检查、独立审核、有限修订和精确批准交付；真实模型和取消恢复待后续阶段。','warning')}${btn('export','导出当前正式配置','download','soft',active()?'':'disabled')}<a href="/docs" target="_blank" rel="noopener">查看服务接口</a></div>`;
+    body=`<div class="stack">${notice('新建应用 → 配置输入和角色 → 添加节点与连线 → 设置输入映射 → 校验 → 保存版本 → 使用应用。')}${notice('工具示例请选择「工具节点示例」模板及 tools_learning_v1 夹具。question_bank 是固定模拟题库，sum_minutes 执行服务端纯函数。')}${notice('本阶段支持 start / agent(generate、review) / tool / condition / end。完整学习模板已支持检查、独立审核、有限修订和精确批准交付；已支持取消确认、原快照重试和事件重连；真实接入默认停止。','warning')}${btn('export','导出当前正式配置','download','soft',active()?'':'disabled')}<a href="/docs" target="_blank" rel="noopener">查看服务接口</a></div>`;
   }
   root.innerHTML=`<div class="modal-backdrop"><section class="modal ${wide?'wide':''}" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><form id="dialog-form"><header class="modal-head"><h2 id="dialog-title">${e(title)}</h2>${btn('close-modal','','close','ghost square','aria-label="关闭窗口"')}</header><div class="modal-body">${body}<div id="dialog-error">${m.error?issueList(m.error):''}</div></div><footer class="modal-footer">${btn('close-modal',submit?'取消':'关闭',null)}${submit?`<button class="btn primary" type="submit" ${ui.busy?'disabled':''}>${e(submit)}</button>`:''}</footer></form></section></div>`;
   if(m.formValues)for(const control of $('#dialog-form').elements){if(control.name){const values=m.formValues.filter(([key])=>key===control.name).map(([,value])=>value);if(control.type==='checkbox')control.checked=values.includes(control.value);else if(values.length)control.value=values[0];}}
@@ -348,7 +369,8 @@ async function saveDialog(form) {
     if(Object.hasOwn(node().inputs,value('key')))throw new Error('映射字段已存在。');
     store.edit(()=>node().inputs[value('key')]=JSON.parse(value('reference')));
   } else if(m.type==='edge') {store.edit(c=>c.workflow.edges.push({id:uid('edge'),source:value('source'),target:value('target'),branch:value('branch')}));}
-  else if(m.type==='save-version') {await store.flush();await api.saveRevision(active().application.id,store.channels.config.version,value('notes'));await store.refreshLists();toast('版本已保存到服务端。');}
+  else if(m.type==='budget-edit') {await api.updateBudget(m.account.id,{edit_version:m.account.edit_version,model_limit:Number(value('model_limit')),tool_limit:Number(value('tool_limit')),authorization:value('authorization')});await showBudgets();return;}
+  else if(m.type==='save-version') {await store.flush();await api.saveRevision(active().application.id,store.channels.config.version,value('notes'),value('mode'));await store.refreshLists();toast('版本已保存到服务端。');}
   else if(m.type==='restore') {
     for(const channel of Object.values(store.channels))clearTimeout(channel.timer);
     await Promise.allSettled(Object.values(store.channels).map(c=>c.pending));
@@ -397,10 +419,10 @@ async function submitRun(form, retry=false) {
     clearRun();ui.issues=[];ui.runPhase='submitting';syncURL();render();
     await store.flush();
     const inputs=parseForm(form,inputSchema(ui.sourceConfig));
-    ui.fixture=form.elements.fixture.value;
+    if(ui.mode==='simulate')ui.fixture=form.elements.fixture.value;
     ui.submission={key:crypto.randomUUID(),body:{application_id:active().application.id,
       source:ui.source==='draft'?{kind:'draft',edit_version:store.channels.config.version}:{kind:'revision',revision_id:ui.source},
-      mode:'simulate',fixture_id:ui.fixture,inputs}};
+      mode:ui.mode,fixture_id:ui.mode==='simulate'?ui.fixture:null,inputs}};
   }
   let accepted;
   try {accepted=await api.submit(ui.submission.body,ui.submission.key);}
@@ -422,6 +444,11 @@ async function action(name, el) {
       if(nodes().some(n=>n.type==='agent'&&n.role_id===id))throw new Error('角色仍被节点引用；请先为这些节点选择其他角色。');
       store.edit(c=>c.roles=c.roles.filter(role=>role.id!==id));ui.modal=null;render();break;
     case 'settings':modal('settings');break;
+    case 'budgets':await showBudgets();break;
+    case 'budget-edit':modal('budget-edit',{account:ui.modal.accounts.find(a=>a.id===id)});break;
+    case 'preflight':await store.flush();{const result=await api.preflight(active().application.id,selectedSource(),ui.mode);toast('运行条件通过；模型累计 '+result.budget_account.model_used+' / '+result.budget_account.model_limit+'。');}break;
+    case 'cancel-run':{const run=ui.run.record;await api.cancel(run.run_id);await loadRun(run.run_id);toast('已读取服务端确认的任务终态。');break;}
+    case 'rerun':{const original=ui.run.record.run_id;if(!ui.retrySubmission)ui.retrySubmission={original,key:crypto.randomUUID()};const pending=ui.retrySubmission;try{const accepted=await api.retry(pending.original,pending.key);ui.retrySubmission=null;clearRun();await loadRun(accepted.run_id);toast('新任务已受理，沿用原快照与输入。');}catch(error){if(error instanceof APIError&&error.status>=400&&error.status<500)ui.retrySubmission=null;throw error;}break;}
     case 'schema':modal('schema',{id});break;
     case 'inputs':modal('inputs');break;
     case 'add-input':modal('input-field',{key:null,item:{type:'string',title:'',minLength:1},required:true});break;
@@ -449,7 +476,7 @@ async function action(name, el) {
     case 'undo':case 'redo':store.undo(name==='redo');render();break;
     case 'zoom-in':case 'zoom-out':mutate(l=>l.viewport.zoom=Math.min(1.6,Math.max(.25,l.viewport.zoom+(name==='zoom-in'?.1:-.1))),'layout');break;
     case 'fit':fit();break;
-    case 'validate':await store.flush();await api.validate(active().application.id);ui.issues=[];toast('服务端校验通过。');render();break;
+    case 'validate':await store.flush();await api.validate(active().application.id,ui.mode);ui.issues=[];toast('服务端校验通过。');render();break;
     case 'save-version':modal('save-version');break;
     case 'select-version':await store.flush();await api.selectRevision(active().application.id,id);await store.refreshLists();render();break;
     case 'restore-version':modal('restore',{id});break;
@@ -487,7 +514,7 @@ document.addEventListener('click',async event=>{
   try {
     if(el.dataset.action) {
       const name=el.dataset.action;
-      if(['open','validate','select-version','revision-view','test','refresh-runs','run-detail','retry-run','reload-source','retry-submit','retry-save'].includes(name))await perform(()=>action(name,el));
+      if(['open','validate','select-version','revision-view','test','refresh-runs','run-detail','retry-run','reload-source','retry-submit','retry-save','budgets','budget-edit','preflight','cancel-run','rerun'].includes(name))await perform(()=>action(name,el));
       else await action(name,el);
     } else if(el.dataset.view) {await perform(()=>navigate(el.dataset.view));}
     else if(el.dataset.tab){ui.tab=el.dataset.tab;render();}
@@ -522,6 +549,7 @@ document.addEventListener('change',async event=>{
   try {
     if(name==='source'){await perform(()=>loadSource(el.value));return;}
     if(name==='filter'){ui.filter=el.value;render();return;}
+    if(name==='mode'){ui.mode=el.value;ui.issues=[];render();return;}
     if(name==='fixture'){ui.fixture=el.value;return;}
     if(name==='search'){ui.search=el.value;render();return;}
     if(el.closest('#use-form')){if(name.startsWith('input:'))ui.inputValues[name.slice(6)]=el.value;return;}

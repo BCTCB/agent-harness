@@ -104,3 +104,9 @@ NodeExecution、ModelAttempt、ToolExecution 全部带 run_id / execution_id，�
 普通条件的 eq 通过走 pass；值为 `"reject"` 走 reject；其他不匹配值走 revise。这里 revise 是普通向前分支，不代表已实施有限修订。失败结束节点只生成失败终态，诊断数据不作为最终结果交付。
 
 本文前述部分记录 P1 的基础图接口。后续 P2／P3 已提供服务、PostgreSQL、版本与正式网页，P4 已实现学习模板的检查、独立审核和有限修订。普通图仍用 workflow-1.0 冻结计划，修订图用 workflow-1.1；原计划保持兼容。RunResult 另含 candidates、checks、reviews、approvals，ResultStore 的 P4 适配器需实现对应四个保存方法。详见 [服务指南](SERVICE_AND_STORAGE.md) 与 [审核指南](WORKFLOW_REVIEW.md)。真实模型仍未开放。
+
+## P5 的服务端可靠性边界
+
+Studio 的持久化宿主在一个 PostgreSQL 短事务中预留任务和累计额度，再执行公共模型／工具接口。宿主可以提交未计次拒绝，执行器同步核对本地计数；已受理失败、取消、超时或未知结果不退还。模型与工具记录增加 outcome_unknown，并支持 interrupted 恢复状态。`runtime.run(..., deadline_seconds=剩余秒数)` 将期限限制在宿主持久化任务的剩余时间内。
+
+模型调用上下文把真实 HTTP 记录关联到具体 attempt；它不取代公共 generate 或允许隐藏重试。MemoryResultStore 仍可独立运行离线内核例子；平台累计账户仅属于 PostgreSQL Studio 宿主。详见 [任务可靠性指南](JOBS_AND_RELIABILITY.md)。

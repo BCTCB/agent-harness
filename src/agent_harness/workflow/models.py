@@ -26,7 +26,7 @@ class NodeExecution(Spec):
     execution_id: str
     node_id: str
     node_type: str
-    status: Literal["running", "completed", "failed", "cancelled"]
+    status: Literal["running", "completed", "failed", "cancelled", "interrupted"]
     started_at: str
     finished_at: str | None = None
     inputs: dict[str, JsonValue] = Field(default_factory=dict)
@@ -42,7 +42,7 @@ class ModelAttempt(Spec):
     model_profile: str
     ordinal: int
     charged: bool
-    status: Literal["reserved", "completed", "failed", "rejected", "cancelled"]
+    status: Literal["reserved", "completed", "failed", "rejected", "cancelled", "interrupted"]
     started_at: str
     finished_at: str | None = None
     response_text: str | None = None
@@ -52,6 +52,7 @@ class ModelAttempt(Spec):
     purpose: Literal["generate", "review"] = "generate"
     node_id: str | None = None
     role_id: str | None = None
+    outcome_unknown: bool = False
 
 
 class CandidateRecord(Spec):
@@ -129,9 +130,10 @@ class ToolExecution(Spec):
     arguments: dict[str, JsonValue]
     ordinal: int
     charged: bool
-    status: Literal["reserved", "completed", "failed", "rejected", "cancelled"]
+    status: Literal["reserved", "completed", "failed", "rejected", "cancelled", "interrupted"]
     started_at: str
     finished_at: str | None = None
+    outcome_unknown: bool = False
     output: dict[str, JsonValue] | None = None
     error: WorkflowIssue | None = None
 
@@ -140,7 +142,7 @@ class RunRecord(Spec):
     run_id: str
     semantic_hash: str
     mode: Literal["simulate", "live"]
-    status: Literal["running", "completed", "failed", "cancelled"]
+    status: Literal["running", "completed", "failed", "cancelled", "interrupted"]
     started_at: str
     finished_at: str | None = None
     output: JsonValue = None
@@ -166,6 +168,13 @@ class WorkflowExecutionError(Exception):
     def __init__(self, issue: WorkflowIssue):
         self.issue = issue
         super().__init__(issue.message)
+
+
+class WorkflowReservationRejected(WorkflowExecutionError):
+    """The host committed a rejection before accepting a billable operation."""
+    def __init__(self, record):
+        self.record = record
+        super().__init__(record.error)
 
 
 class WorkflowPersistenceError(RuntimeError):
@@ -228,6 +237,8 @@ class MemoryResultStore:
 async def persist(method, record):
     try:
         await method(record.model_copy(deep=True))
+    except WorkflowReservationRejected:
+        raise
     except Exception as exc:
         raise WorkflowPersistenceError("Required workflow evidence could not be saved") from exc
 
@@ -245,6 +256,13 @@ class RunBudget:
         self.tool_calls = 0
         self.agent_steps = 0
         self.lock = asyncio.Lock()
+
+    def reject_reservation(self, kind, ordinal):
+        """Undo only a host rejection that was never charged in storage."""
+        field = "model_attempts" if kind == "model" else "tool_calls"
+        if getattr(self, field) != ordinal:
+            raise RuntimeError("Rejected reservation is not the current locked reservation")
+        setattr(self, field, ordinal - 1)
 
     def remaining(self):
         seconds = self.deadline - asyncio.get_running_loop().time()

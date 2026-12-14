@@ -4,7 +4,7 @@ from dataclasses import asdict
 
 from psycopg.types.json import Jsonb
 
-from agent_harness.workflow import compile_workflow, parse_config
+from agent_harness.workflow import AppConfigSpec, compile_workflow, parse_config
 from agent_harness.workflow.models import new_id
 from .errors import StudioError
 from .storage import visible_application
@@ -66,17 +66,21 @@ class ApplicationService:
                 raise StudioError(409, "layout_conflict", "Layout was edited; reload before saving", "/edit_version")
             return row
 
-    async def freeze_draft(self, conn, app_id, edit_version):
+    def compile_config(self, raw, mode="simulate"):
+        config = AppConfigSpec.model_validate(raw)
+        return compile_workflow(config, catalog=self.catalog, model_profiles=self.profiles.compile_bindings(config, mode), mode=mode)
+
+    async def freeze_draft(self, conn, app_id, edit_version, mode="simulate"):
         draft = await (await conn.execute("SELECT config,edit_version FROM studio.drafts WHERE application_id=%s", (app_id,))).fetchone()
         if draft["edit_version"] != edit_version:
             raise StudioError(409, "edit_conflict", "Requested draft version is no longer current", "/edit_version")
-        plan = compile_workflow(draft["config"], catalog=self.catalog, model_profiles=self.profiles.simulated)
+        plan = self.compile_config(draft["config"], mode)
         return plan
 
     async def save_revision(self, app_id, request):
         async with self.db.transaction() as conn:
             await visible_application(conn, app_id, lock=True)
-            plan = await self.freeze_draft(conn, app_id, request.edit_version)
+            plan = await self.freeze_draft(conn, app_id, request.edit_version, request.mode)
             layout = await (await conn.execute("SELECT layout FROM studio.editor_layouts WHERE application_id=%s", (app_id,))).fetchone()
             row = await (await conn.execute("SELECT coalesce(max(version),0)+1 AS version FROM studio.revisions WHERE application_id=%s", (app_id,))).fetchone()
             revision_id = new_id()
@@ -99,7 +103,7 @@ class ApplicationService:
     async def revisions(self, app_id):
         async with self.db.transaction() as conn:
             await visible_application(conn, app_id)
-            return await (await conn.execute("SELECT id,version,semantic_hash,compiler_version,notes,created_at FROM studio.revisions WHERE application_id=%s ORDER BY version", (app_id,))).fetchall()
+            return await (await conn.execute("SELECT id,version,semantic_hash,compiler_version,notes,created_at,plan->>'mode' AS mode FROM studio.revisions WHERE application_id=%s ORDER BY version", (app_id,))).fetchall()
 
     async def select_revision(self, app_id, revision_id):
         async with self.db.transaction() as conn:

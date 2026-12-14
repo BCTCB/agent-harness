@@ -40,7 +40,7 @@ class WorkflowRuntime:
         self.model_bindings = dict(model_bindings)
         self.tool_registry, self.store = tool_registry, store
 
-    async def run(self, plan: CompiledWorkflow, inputs: dict, *, run_id: str | None = None, snapshot_id: str | None = None) -> RunResult:
+    async def run(self, plan: CompiledWorkflow, inputs: dict, *, run_id: str | None = None, snapshot_id: str | None = None, deadline_seconds: float | None = None) -> RunResult:
         config, catalog = plan.config, plan.catalog
         nodes = {node.id: node for node in config.workflow.nodes}
         outgoing = {key: {} for key in nodes}
@@ -54,6 +54,8 @@ class WorkflowRuntime:
         states = {key: RegionState() for key in regions}
         snapshot_id = plan.semantic_hash if snapshot_id is None else snapshot_id
         budget = RunBudget(config.execution)
+        if deadline_seconds is not None:
+            budget.deadline = min(budget.deadline, asyncio.get_running_loop().time() + deadline_seconds)
         completed = {}
         current = None
         await persist(self.store.save_run, record)

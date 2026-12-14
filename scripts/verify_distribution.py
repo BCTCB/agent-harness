@@ -147,6 +147,8 @@ def verify(wheel, sdist, work, wheelhouse=None):
                     "studio-web/index.html", "studio-web/styles.css", "studio-web/src/app.js",
                     "studio-web/src/api/studio-api.js", "studio-web/src/state/store.js",
                     "src/agent_harness/studio/migrations/002_review.sql", "src/agent_harness/workflow/review.py",
+                    "src/agent_harness/studio/migrations/003_reliability.sql", "src/agent_harness/studio/transport.py",
+                    "studio-web/src/api/run-events.js", "tests/test_studio_reliability.py", "docs/studio/JOBS_AND_RELIABILITY.md",
                     "examples/workflow_review_demo.py", "docs/studio/WORKFLOW_REVIEW.md"}
         for pack, roles in (("health", ("host", "advisor", "reviewer")), ("learning", ("tutor", "checker"))):
             prefix = f"examples/definitions/{pack}/"

@@ -1,6 +1,6 @@
 # Studio 本地服务与 PostgreSQL（P2）
 
-P2 将 P1 的真实工作流执行器接入 HTTP 和 PostgreSQL。应用、带编辑号的草稿、独立布局、不可变版本／预览、任务、调用预算、节点与工具证据都写入平台数据库。当前服务提供模拟模式；P3 已通过同源正式网页接入，P4 已接入检查、独立审核、有限修订和精确批准，累计真实调用预算与 SSE 在 P5。
+P2 将 P1 的真实工作流执行器接入 HTTP 和 PostgreSQL。应用、带编辑号的草稿、独立布局、不可变版本／预览、任务、调用预算、节点与工具证据都写入平台数据库。当前服务提供模拟模式；P3 已通过同源正式网页接入，P4 已接入检查、独立审核、有限修订和精确批准，P5 已补齐取消确认、重试、累计额度、SSE 和实际档案预检，详见 [任务可靠性指南](JOBS_AND_RELIABILITY.md)。真实模式默认停止。
 
 ## 启动
 
@@ -63,7 +63,7 @@ python examples/studio_api_demo.py
 | `GET /runs/{id}/executions`、`/model-attempts`、`/tool-executions` | 实际节点、模型和工具证据 |
 | `GET /runs/{id}/candidates`、`/checks`、`/reviews`、`/approvals` | P4 候选、程序检查、实际审核与不可变批准；见 [审核指南](WORKFLOW_REVIEW.md) |
 | `GET /runs/{id}/snapshot` | 本任务绑定的版本／预览配置与计划 |
-| `GET /runs/{id}/events?after=0` | 按任务单调序号查询已提交事件；P2 为 JSON 轮询，尚非 SSE |
+| `GET /runs/{id}/events?after=0` | 按任务单调序号查询已提交事件；P5 支持 Accept:text/event-stream、Last-Event-ID 重连；不带 Accept 保留 JSON 查询 |
 
 创建应用的请求为正式交换文件中的 application 对象，即 name、description、config、editor_layout。当前服务端模拟模型档案 ID 为 `default`；自定义角色可以使用它。P1 的 custom-role 示例使用 copywriter 作为注入档案示例，通过 HTTP 创建时需要显式将其 model_profile 设为 default，或由后续宿主注册该档案。
 
@@ -87,9 +87,9 @@ Content-Type: application/json
 }
 ```
 
-版本来源改用 `{"kind":"revision","revision_id":"服务端版本 UUID"}`。API 不接受浏览器替换快照、计划、工具 handler、权限余额或审核凭据。服务端夹具为 schema_v1、tools_learning_v1、invalid_json_v1，最后一种用于明确的失败验证。配置或夹具不匹配时保留真实失败，不自动换模式。
+版本来源改用 `{"kind":"revision","revision_id":"服务端版本 UUID"}`。API 不接受浏览器替换快照、计划、工具 handler、权限余额或审核凭据。基础夹具为 schema_v1、tools_learning_v1、invalid_json_v1；另有 slow_schema_v1 和四条 learning_*_v1 路径，完整目录见 capabilities。配置或夹具不匹配时保留真实失败，不自动换模式。
 
-同键同请求直接返回原任务，包括草稿随后已经变化的情况；同键不同请求返回 409。数据库的 UNIQUE(application_id,idempotency_key) 与 ON CONFLICT 负责最终约束，进程锁只用于当前单调度器的受理流程。默认最多 2 个活跃任务，容量不足返回 429，没有长期排队。
+同键同请求直接返回原任务，包括草稿随后已经变化的情况；同键不同请求返回 409。数据库的 UNIQUE(application_id,idempotency_key) 与 ON CONFLICT 负责最终约束，P5 的 admission_state 数据库行锁串行核对幂等与容量。默认最多 2 个活跃任务，容量不足返回 429，没有长期排队。
 
 错误包含 code、message、node_id、edge_id、field_path、retryable。配置和输入错误 422，编辑／幂等冲突 409，容量不足 429，数据库或调度器不可用 503。普通错误响应不包含连接 URL、SQL 或原始驱动诊断。
 
@@ -101,11 +101,11 @@ Content-Type: application/json
 
 调度器使用专用 PostgreSQL 会话连接持有同一数据库内 studio Schema 的固定 advisory lock；它不会回到连接池。取得归属后才能将遗留 accepted / running 标记 interrupted，不恢复调用栈、不补发模型或工具。第二实例未获锁时在恢复前失败。丢失锁连接后停止受理并取消当前任务；调用预留前再次检查归属，不自动重建锁。
 
-原子边界包括：来源冻结 + accepted 任务 + 事件；任务预算条件更新 + 调用预留 + 事件；节点／任务终态 + 必要事件。事件序号由任务计数行在同一事务分配，不使用全局序列冒充提交顺序。保存失败不会返回完成，也不会切到内存或 SQLite。
+原子边界包括：来源冻结 + accepted 任务 + 事件；任务行与累计账户行锁定 + 两种额度预留 + 调用记录 + 事件；节点／任务终态 + 必要事件。事件序号由任务计数行在同一事务分配，不使用全局序列冒充提交顺序。保存失败不会返回完成，也不会切到内存或 SQLite。
 
-工具记录关联 run_id、execution_id、可信 node_id / role_id、固定工具版本、参数、结果／错误、模式和 charged。工具节点与内部循环共享数据库工具计数；已受理失败不退还，超额只记录未执行的拒绝。运行输出必须与已保存的成功结束节点一致。当前批准要求被 P1 明确拒绝，P2 不生成审核批准或交付凭据。
+工具记录关联 run_id、execution_id、可信 node_id / role_id、固定工具版本、参数、结果／错误、模式和 charged。工具节点与内部循环共享数据库工具计数；已受理失败不退还，超额只记录未执行的拒绝。运行输出必须与已保存的成功结束节点一致。P4 已支持精确候选批准和最终提交复核；见 [审核指南](WORKFLOW_REVIEW.md)。
 
-P2 的模型档案生命周期同时管理共享 httpx 客户端和已配置的现有供应商适配器，但不开放 live 受理。真实模式需要 P5 的持久化累计额度与预检；即使服务器有密钥，也不会自动发起真实模型请求。模型密钥不进入 API、导出配置、快照或任务记录。
+P5 的模型档案生命周期管理带记录的共享 httpx 传输与实际供应商客户端。真实模式要求额外的服务端明确授权、持久化累计额度与实际档案／工具预检；即使服务器有密钥，也不会自动发起真实模型请求。模型密钥不进入 API、导出配置、快照或任务记录。
 
 Host 仅允许本机地址，带 Origin 的请求必须同源；写请求限制 2 MiB。这仍是本地单用户服务，没有账号、多租户或公网部署能力。
 
@@ -125,3 +125,5 @@ LANGFUSE_TRACING_ENABLED=false python -m unittest discover -s tests -p test_stud
 设计依据：[PostgreSQL 锁语义](https://www.postgresql.org/docs/17/explicit-locking.html)、[Psycopg 异步接口](https://www.psycopg.org/psycopg3/docs/advanced/async.html)、[Psycopg 连接池](https://www.psycopg.org/psycopg3/docs/advanced/pool.html)。实际检查与阶段限制见 [实施记录](IMPLEMENTATION_STATUS.md)。
 
 P4 升级增加 `002_review.sql`，旧 worker 需停止后明确执行 migrate；原迁移校验和和 P3 普通图计划不变。完整学习模板及四条受控路径见 [工作流审核指南](WORKFLOW_REVIEW.md)。
+
+P5 升级新增 `003_reliability.sql`，沿用同一平台数据库。新增 `/budget-accounts`、`/budget-accounts/{id}/limit`、`/budget-accounts/{id}/changes`、`/applications/{id}/preflight`、`/runs/{id}/cancel`、`/runs/{id}/retry` 和 `/runs/{id}/http-requests`。版本保存请求可指定 mode，校验使用 `?mode=simulate|live`；运行必须匹配冻结模式。取消等待确认，重试为新运行。字段、累计计次、重启中断与在线停止步骤见 [P5 指南](JOBS_AND_RELIABILITY.md)。

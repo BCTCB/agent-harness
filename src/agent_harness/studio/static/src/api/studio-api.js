@@ -44,17 +44,24 @@ export class StudioAPI {
   layout(id) { return this.request(`/applications/${id}/layout`); }
   saveDraft(id, config, version) { return this.request(`/applications/${id}/draft`, 'PUT', {config, edit_version: version}); }
   saveLayout(id, layout, version) { return this.request(`/applications/${id}/layout`, 'PUT', {editor_layout: layout, edit_version: version}); }
-  validate(id) { return this.request(`/applications/${id}/validate`, 'POST'); }
+  validate(id, mode = 'simulate') { return this.request(`/applications/${id}/validate?mode=${encodeURIComponent(mode)}`, 'POST'); }
+  preflight(id, source, mode) { return this.request(`/applications/${id}/preflight`, 'POST', {source, mode}); }
+  budgets() { return this.request('/budget-accounts'); }
+  budgetChanges(id) { return this.request(`/budget-accounts/${id}/changes`); }
+  updateBudget(id, body) { return this.request(`/budget-accounts/${id}/limit`, 'PUT', body); }
   revisions(id) { return this.request(`/applications/${id}/revisions`); }
   revision(id, revision) { return this.request(`/applications/${id}/revisions/${revision}`); }
-  saveRevision(id, version, notes) { return this.request(`/applications/${id}/revisions`, 'POST', {edit_version: version, notes}); }
+  saveRevision(id, version, notes, mode = 'simulate') { return this.request(`/applications/${id}/revisions`, 'POST', {edit_version: version, notes, mode}); }
   selectRevision(id, revision) { return this.request(`/applications/${id}/current-revision`, 'PUT', {revision_id: revision}); }
   restore(id, revision, version) { return this.request(`/applications/${id}/draft/restore`, 'POST', {revision_id: revision, edit_version: version}); }
   runs(id) { return this.request(`/runs?application_id=${encodeURIComponent(id)}`); }
   submit(body, key) { return this.request('/runs', 'POST', body, {'Idempotency-Key': key}); }
+  retry(id, key) { return this.request(`/runs/${id}/retry`, 'POST', undefined, {'Idempotency-Key': key}); }
+  cancel(id) { return this.request(`/runs/${id}/cancel`, 'POST'); }
   run(id) { return this.request(`/runs/${id}`); }
   executions(id) { return this.request(`/runs/${id}/executions`); }
   attempts(id) { return this.request(`/runs/${id}/model-attempts`); }
+  httpRequests(id) { return this.request(`/runs/${id}/http-requests`); }
   tools(id) { return this.request(`/runs/${id}/tool-executions`); }
   snapshot(id) { return this.request(`/runs/${id}/snapshot`); }
   candidates(id) { return this.request(`/runs/${id}/candidates`); }
