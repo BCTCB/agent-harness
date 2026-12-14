@@ -123,8 +123,8 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
 
     @app.get("/api/v1/capabilities")
     async def capabilities():
-        return {"phase": "P3", "modes": ["simulate"], "fixtures": list(FIXTURES), "nodes": ["start", "agent", "tool", "condition", "end"],
-                "review_revision_execution": False, "event_transport": "polling", "live_enabled": False}
+        return {"phase": "P4", "modes": ["simulate"], "fixtures": list(FIXTURES), "nodes": ["start", "agent", "tool", "condition", "end"],
+                "review_revision_execution": True, "event_transport": "polling", "live_enabled": False}
 
     @app.get("/api/v1/schemas")
     async def schemas():
@@ -137,7 +137,7 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
     @app.get("/api/v1/templates")
     async def templates():
         names = {"blank": "空白应用", "custom-role": "自定义文案助手", "tool-node": "工具节点示例", "learning": "完整学习审核模板"}
-        return [{"id": key, "name": label, "executable": key != "learning", "fixture_id": "tools_learning_v1" if key == "tool-node" else "schema_v1",
+        return [{"id": key, "name": label, "executable": True, "fixture_id": "learning_revise_v1" if key == "learning" else "tools_learning_v1" if key == "tool-node" else "schema_v1",
                  "application": json.loads(files("agent_harness.studio").joinpath(f"templates/{key}.json").read_text(encoding="utf-8"))["application"]}
                 for key, label in names.items()]
 
@@ -248,6 +248,22 @@ def create_app(settings: StudioSettings | None = None, *, tool_registry=None):
     @app.get("/api/v1/runs/{run_id}/events")
     async def events(run_id: UUID, request: Request, after: int = Query(default=0, ge=0)):
         return await request.app.state.jobs.events(str(run_id), after)
+
+    @app.get("/api/v1/runs/{run_id}/candidates")
+    async def candidates(run_id: UUID, request: Request):
+        return await request.app.state.jobs.records(str(run_id), "candidates")
+
+    @app.get("/api/v1/runs/{run_id}/checks")
+    async def checks(run_id: UUID, request: Request):
+        return await request.app.state.jobs.records(str(run_id), "checks")
+
+    @app.get("/api/v1/runs/{run_id}/reviews")
+    async def reviews(run_id: UUID, request: Request):
+        return await request.app.state.jobs.records(str(run_id), "reviews")
+
+    @app.get("/api/v1/runs/{run_id}/approvals")
+    async def approvals(run_id: UUID, request: Request):
+        return await request.app.state.jobs.records(str(run_id), "approvals")
 
     app.mount("/", StaticFiles(directory=files("agent_harness.studio").joinpath("static"), html=True), name="studio-web")
     return app

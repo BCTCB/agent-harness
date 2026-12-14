@@ -145,7 +145,9 @@ def verify(wheel, sdist, work, wheelhouse=None):
                     "docs/IMPLEMENTATION_STATUS.md", "docs/DEFINITION_SPECS.md", "docs/PACKAGING.md",
                     "scripts/verify_distribution.py", "scripts/build_studio_web.py",
                     "studio-web/index.html", "studio-web/styles.css", "studio-web/src/app.js",
-                    "studio-web/src/api/studio-api.js", "studio-web/src/state/store.js"}
+                    "studio-web/src/api/studio-api.js", "studio-web/src/state/store.js",
+                    "src/agent_harness/studio/migrations/002_review.sql", "src/agent_harness/workflow/review.py",
+                    "examples/workflow_review_demo.py", "docs/studio/WORKFLOW_REVIEW.md"}
         for pack, roles in (("health", ("host", "advisor", "reviewer")), ("learning", ("tutor", "checker"))):
             prefix = f"examples/definitions/{pack}/"
             required.update(prefix + name for name in ("team.json", "demo.json"))

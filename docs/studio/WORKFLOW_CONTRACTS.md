@@ -94,7 +94,7 @@ except WorkflowValidationError as exc:
 
 输入及生成输出 Schema 根均为 object；文本放 text 字段。支持 object、有限 array、string、integer、number、boolean、enum、title / description / default，以及 minLength / maxLength、minimum / maximum、minItems / maxItems。每个 array 必须声明 maxItems，最大 1024；嵌套最多 8 层。对象 properties 必填，required 默认空，additionalProperties 默认 false 并在导出时显式保留。
 
-拒绝远程／本地 `$ref`、`$defs`、递归、组合 Schema、正则、format、未支持关键字、开放对象和类型联合。required 必须是唯一且存在的属性，枚举／默认值必须符合 Schema，范围不能颠倒。default 仅供表单参考，实例验证不会自动填值。`platform.*` 是服务端保留 Schema ID，应用不得覆盖；`platform.review_result.v1` 当前固定 verdict 与 feedback 引用字段，完整审核适配与证据在 P4 实现。
+拒绝远程／本地 `$ref`、`$defs`、递归、组合 Schema、正则、format、未支持关键字、开放对象和类型联合。required 必须是唯一且存在的属性，枚举／默认值必须符合 Schema，范围不能颠倒。default 仅供表单参考，实例验证不会自动填值。`platform.*` 是服务端保留 Schema ID，应用不得覆盖；`platform.review_result.v1` 当前固定 verdict 与 feedback 引用字段，完整审核适配与证据已由 P4 实现，见 [审核指南](WORKFLOW_REVIEW.md)。
 
 标准实例验证由 jsonschema 的 Draft202012Validator 执行，使用同一份规范化 Schema。配置 JSON Schema 的递归 `$defs` 只用于描述这个可嵌套的配置类型，**不代表允许用户 Schema 引用或无限深度**。生成的 JSON Schema 负责结构；跨字段规则、深度、名称解析、授权等仍由服务端解析入口校验。
 
@@ -116,4 +116,4 @@ python -m agent_harness.workflow.export_schemas --check-packaged
 - `schemas/workflow-tool-catalog.schema.json`
 - `schemas/workflow-error.schema.json`
 
-P1 已增加无反馈环工作流的图校验、所有入路引用可用性、嵌套工具参数类型兼容、节点出口、编译及注入客户端执行，见 [WORKFLOW_RUNTIME.md](WORKFLOW_RUNTIME.md)。修订区域结构、检查规则执行、审核适配、候选来源与精确交付由 P4 实施，目前编译明确拒绝审核／修订配置。P0 解析通过仍只表示契约与本地检查通过；执行前必须调用 compile_workflow，不能把解析结果当作可执行计划或获批结果。
+P1 已增加无反馈环工作流的图校验、所有入路引用可用性、嵌套工具参数类型兼容、节点出口、编译及注入客户端执行，见 [WORKFLOW_RUNTIME.md](WORKFLOW_RUNTIME.md)。P4 已实现修订区域结构、检查规则执行、审核适配、候选来源与精确交付，见 [审核指南](WORKFLOW_REVIEW.md)。P0 解析通过仍只表示契约与本地检查通过；执行前必须调用 compile_workflow，不能把解析结果当作可执行计划或获批结果。

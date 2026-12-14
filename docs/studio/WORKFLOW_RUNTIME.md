@@ -1,6 +1,6 @@
 # 配置驱动执行内核（P1）
 
-P1 提供独立 Python 编译与执行接口。画布连线决定执行路径，输入映射决定数据来源；模型、工具注册和结果保存由宿主注入。当前支持无反馈环的开始、生成 Agent、工具、条件与结束节点。审核、修订和强制批准交付在编译时明确拒绝，留给 P4。
+P1 提供独立 Python 编译与执行接口。画布连线决定执行路径，输入映射决定数据来源；模型、工具注册和结果保存由宿主注入。P1 基础图支持开始、生成 Agent、工具、条件与结束节点；P4 已扩展独立审核、闭合修订区域与精确批准交付，完整说明见 [审核指南](WORKFLOW_REVIEW.md)。
 
 ## 运行离线例子
 
@@ -103,4 +103,4 @@ NodeExecution、ModelAttempt、ToolExecution 全部带 run_id / execution_id，�
 
 普通条件的 eq 通过走 pass；值为 `"reject"` 走 reject；其他不匹配值走 revise。这里 revise 是普通向前分支，不代表已实施有限修订。失败结束节点只生成失败终态，诊断数据不作为最终结果交付。
 
-本阶段未开发网页、服务 API、数据库、版本保存、审核／修订循环或真实网络调用。原学习审核示例仍可解析，编译返回 unsupported_revision / unsupported_review / unsupported_approval 等明确问题；不得通过移除这些规则后宣称完整审核流程已实现。
+本文前述部分记录 P1 的基础图接口。后续 P2／P3 已提供服务、PostgreSQL、版本与正式网页，P4 已实现学习模板的检查、独立审核和有限修订。普通图仍用 workflow-1.0 冻结计划，修订图用 workflow-1.1；原计划保持兼容。RunResult 另含 candidates、checks、reviews、approvals，ResultStore 的 P4 适配器需实现对应四个保存方法。详见 [服务指南](SERVICE_AND_STORAGE.md) 与 [审核指南](WORKFLOW_REVIEW.md)。真实模型仍未开放。

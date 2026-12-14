@@ -1,6 +1,6 @@
 # Studio 本地服务与 PostgreSQL（P2）
 
-P2 将 P1 的真实工作流执行器接入 HTTP 和 PostgreSQL。应用、带编辑号的草稿、独立布局、不可变版本／预览、任务、调用预算、节点与工具证据都写入平台数据库。当前服务提供模拟模式；P3 已通过同源正式网页接入，审核修订在 P4，累计真实调用预算与 SSE 在 P5。
+P2 将 P1 的真实工作流执行器接入 HTTP 和 PostgreSQL。应用、带编辑号的草稿、独立布局、不可变版本／预览、任务、调用预算、节点与工具证据都写入平台数据库。当前服务提供模拟模式；P3 已通过同源正式网页接入，P4 已接入检查、独立审核、有限修订和精确批准，累计真实调用预算与 SSE 在 P5。
 
 ## 启动
 
@@ -47,7 +47,7 @@ python examples/studio_api_demo.py
 | 路径 | 操作 |
 | --- | --- |
 | `GET /health` | 检查 PostgreSQL 连接、实际版本与调度器归属 |
-| `GET /templates` | 服务端正式 v1 模板；学习模板明确标为执行待 P4 |
+| `GET /templates` | 服务端正式 v1 模板；完整学习模板默认使用 learning_revise_v1 |
 | `GET /capabilities`、`/schemas`、`/model-profiles`、`/tools` | 支持范围、正式 Schema、脱敏档案和固定版本工具目录 |
 | `GET/POST /applications`、`GET/PATCH/DELETE /applications/{id}` | 应用列表含节点／运行／当前版本摘要，新建、详情、名称／说明修改、逻辑删除；在途任务时拒绝删除 |
 | `POST /applications/{id}/copy` | 复制当前草稿为新应用，不复制版本或历史任务 |
@@ -61,6 +61,7 @@ python examples/studio_api_demo.py
 | `POST /runs` | Idempotency-Key、application_id、明确来源、模式、fixture_id 与 inputs |
 | `GET /runs`、`GET /runs/{id}` | 已提交状态与已确认的最终输出 |
 | `GET /runs/{id}/executions`、`/model-attempts`、`/tool-executions` | 实际节点、模型和工具证据 |
+| `GET /runs/{id}/candidates`、`/checks`、`/reviews`、`/approvals` | P4 候选、程序检查、实际审核与不可变批准；见 [审核指南](WORKFLOW_REVIEW.md) |
 | `GET /runs/{id}/snapshot` | 本任务绑定的版本／预览配置与计划 |
 | `GET /runs/{id}/events?after=0` | 按任务单调序号查询已提交事件；P2 为 JSON 轮询，尚非 SSE |
 
@@ -122,3 +123,5 @@ LANGFUSE_TRACING_ENABLED=false python -m unittest discover -s tests -p test_stud
 测试会创建持久化样例、制造事务和迁移校验故障，并在 finally 中清理故障注入；不要指向日常平台库。没有该变量时数据库测试明确跳过，不能以跳过结果宣称数据库验收。SQL／JSONB／锁／HTTP 在本轮使用真实 PostgreSQL 验证，没有 SQLite 替代。
 
 设计依据：[PostgreSQL 锁语义](https://www.postgresql.org/docs/17/explicit-locking.html)、[Psycopg 异步接口](https://www.psycopg.org/psycopg3/docs/advanced/async.html)、[Psycopg 连接池](https://www.psycopg.org/psycopg3/docs/advanced/pool.html)。实际检查与阶段限制见 [实施记录](IMPLEMENTATION_STATUS.md)。
+
+P4 升级增加 `002_review.sql`，旧 worker 需停止后明确执行 migrate；原迁移校验和和 P3 普通图计划不变。完整学习模板及四条受控路径见 [工作流审核指南](WORKFLOW_REVIEW.md)。

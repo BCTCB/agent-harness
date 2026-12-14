@@ -53,7 +53,8 @@ class StudioContractTests(unittest.TestCase):
                 for item in templates:
                     parse_config(item["application"]["config"], catalog=registry.catalog)
                 learning = next(item for item in templates if item["id"] == "learning")
-                self.assertFalse(learning["executable"])
+                self.assertTrue(learning["executable"])
+                self.assertEqual(learning["fixture_id"], "learning_revise_v1")
                 self.assertEqual(len(learning["application"]["config"]["workflow"]["revision_regions"]), 1)
                 self.assertEqual((await client.get("/templates/blank.json")).status_code, 404)
         asyncio.run(inspect_resources())
@@ -186,6 +187,81 @@ class StudioPostgresHTTPTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.patch(base, json={**metadata, "credentials": "forbidden"})).status_code, 422)
         self.assertEqual((await self.client.delete(base)).status_code, 204)
         self.assertEqual((await self.client.patch(base, json=metadata)).status_code, 404)
+
+    async def test_p4_all_four_review_paths_persist_exact_approval_and_survive_restart(self):
+        app_id, _ = await self.create("learning")
+        base = "/api/v1/applications/" + app_id
+        version = (await self.client.post(base + "/revisions", json={"edit_version": 1})).json()
+        inputs = {"topic": "分数加减法", "level": "初学", "duration": 15}
+        for scenario, status in (("pass", "completed"), ("revise", "completed"), ("exhaust", "failed"), ("reject", "failed")):
+            run = await self.submit(app_id, source={"kind": "revision", "revision_id": version["id"]}, fixture="learning_" + scenario + "_v1", inputs=inputs)
+            final = await self.finished(run["run_id"])
+            self.assertEqual(final["status"], status, final)
+            route = "/api/v1/runs/" + run["run_id"]
+            evidence = {kind: (await self.client.get(route + "/" + kind)).json() for kind in ("candidates", "checks", "reviews", "approvals")}
+            self.assertTrue(evidence["candidates"])
+            if scenario == "revise":
+                self.assertEqual([c["data"]["total"] for c in evidence["candidates"]], [18, 15])
+                self.assertEqual([c["status"] for c in evidence["checks"]], ["failed", "passed"])
+                self.assertIsNone(evidence["reviews"][0]["attempt_id"])
+                self.assertEqual((final["model_attempts"], final["tool_calls"], final["agent_steps"]), (6, 4, 5))
+            if status == "completed":
+                approval = evidence["approvals"][0]
+                self.assertEqual(final["approval_id"], approval["approval_id"])
+                self.assertEqual(approval["snapshot_id"], version["id"])
+                self.assertEqual(approval["candidate_id"], evidence["candidates"][-1]["candidate_id"])
+                self.assertEqual(final["output"], evidence["candidates"][-1]["data"])
+                with self.assertRaises(psycopg.IntegrityError):
+                    await self.sql("UPDATE studio.approvals SET payload=payload WHERE approval_id=%s", (approval["approval_id"],))
+            else:
+                self.assertIsNone(final["output"])
+                self.assertIsNone(final["approval_id"])
+                self.assertFalse(evidence["approvals"])
+        await self.stop_server()
+        await self.start_server()
+        self.assertEqual((await self.client.get(route)).json(), final)
+        for kind, records in evidence.items():
+            self.assertEqual((await self.client.get(route + "/" + kind)).json(), records)
+
+    async def test_p4_storage_rechecks_approval_at_terminal_commit(self):
+        from agent_harness.studio.result_store import PostgresResultStore
+        original = PostgresResultStore.save_run
+        for corruption in ("approval", "end_source"):
+            async def wrong_source(store, record):
+                if record.status == "completed":
+                    if corruption == "approval":
+                        record.approval_id = str(uuid4())
+                    else:
+                        async with store.db.transaction() as conn:
+                            await conn.execute("UPDATE studio.node_executions SET payload=jsonb_set(payload,'{node_id}',%s) WHERE run_id=%s AND node_type='end' AND status='completed'", (Jsonb("failure"), record.run_id))
+                return await original(store, record)
+            app_id, _ = await self.create("learning")
+            with patch.object(PostgresResultStore, "save_run", wrong_source):
+                accepted = await self.submit(app_id, fixture="learning_pass_v1", inputs={"topic": "分数", "level": "初学", "duration": 15})
+                final = await self.finished(accepted["run_id"])
+            self.assertEqual(final["status"], "failed")
+            self.assertEqual(final["error"]["code"], "execution_persistence_failed")
+            self.assertIsNone(final["output"])
+            self.assertIsNone(final["approval_id"])
+            self.assertEqual(final["agent_steps"], 3)
+            self.assertEqual(len((await self.client.get("/api/v1/runs/" + final["run_id"] + "/approvals")).json()), 1)
+
+    async def test_p4_approval_insert_failure_preserves_evidence_without_success(self):
+        await self.sql("CREATE FUNCTION studio.test_deny_approval() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'controlled approval failure'; END; $$")
+        await self.sql("CREATE TRIGGER test_deny_approval BEFORE INSERT ON studio.approvals FOR EACH ROW EXECUTE FUNCTION studio.test_deny_approval()")
+        try:
+            app_id, _ = await self.create("learning")
+            accepted = await self.submit(app_id, fixture="learning_pass_v1", inputs={"topic": "分数", "level": "初学", "duration": 15})
+            final = await self.finished(accepted["run_id"])
+            self.assertEqual(final["status"], "failed")
+            self.assertIsNone(final["output"])
+            self.assertEqual((final["agent_steps"], final["model_attempts"], final["tool_calls"]), (3, 4, 2))
+            base = "/api/v1/runs/" + final["run_id"]
+            self.assertEqual(len((await self.client.get(base + "/reviews")).json()), 1)
+            self.assertEqual((await self.client.get(base + "/approvals")).json(), [])
+        finally:
+            await self.sql("DROP TRIGGER test_deny_approval ON studio.approvals")
+            await self.sql("DROP FUNCTION studio.test_deny_approval()")
 
     async def test_http_versions_draft_and_layout_concurrency(self):
         app_id, source = await self.create()
@@ -449,7 +525,7 @@ class StudioPostgresHTTPTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await self.sql("UPDATE studio.schema_migrations SET checksum=%s WHERE version='001_platform.sql'", (original,))
 
-    async def test_http_origin_invalid_input_and_unsupported_revision(self):
+    async def test_http_origin_invalid_input_and_declared_revision(self):
         self.assertEqual((await self.client.get("/api/v1/health", headers={"Origin": "https://untrusted.example"})).status_code, 403)
         app_id, _ = await self.create()
         response = await self.client.post("/api/v1/runs", headers={"Idempotency-Key": str(uuid4())}, json={"application_id": app_id,
@@ -457,8 +533,8 @@ class StudioPostgresHTTPTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 422)
         app_id, _ = await self.create("learning")
         response = await self.client.post(f"/api/v1/applications/{app_id}/validate")
-        self.assertEqual(response.status_code, 422)
-        self.assertIn("unsupported_revision", [i["code"] for i in response.json()["issues"]])
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()["valid"])
         malformed = application()
         malformed["config"]["workflow"]["nodes"][0]["type"] = "python"
         response = await self.client.post("/api/v1/applications", json=malformed)

@@ -10,7 +10,7 @@ from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from agent_harness.workflow import CompiledWorkflow, ModelProfileBinding, WorkflowModelBinding, WorkflowRuntime, WorkflowPersistenceError, compile_workflow
-from agent_harness.workflow.compiler import COMPILER_VERSION, canonical_json
+from agent_harness.workflow.compiler import COMPILER_VERSION, REVIEW_COMPILER_VERSION, canonical_json
 from agent_harness.workflow.models import new_id
 from agent_harness.workflow.schema_types import validate_instance
 from .errors import StudioError
@@ -27,7 +27,7 @@ async def interrupt_records(conn, run_id):
 
 
 def restored_plan(data):
-    if data["compiler_version"] != COMPILER_VERSION:
+    if data["compiler_version"] not in {COMPILER_VERSION, REVIEW_COMPILER_VERSION}:
         raise StudioError(409, "compiler_version_mismatch", "Saved plan requires its original compiler version")
     saved = CompiledWorkflow(**{**data, "topological_order": tuple(data["topological_order"])})
     profiles = {key: ModelProfileBinding(provider=value["provider"], model=value["model"],
@@ -92,7 +92,7 @@ class JobService:
                         raise StudioError(409, "idempotency_conflict", "Idempotency key was used with a different request")
                     return existing
                 if request.mode != "simulate":
-                    raise StudioError(503, "live_not_enabled", "P2 serves simulation; live admission requires persistent cumulative budgets")
+                    raise StudioError(503, "live_not_enabled", "Studio serves simulation; live admission requires persistent cumulative budgets")
                 fixture_client(request.fixture_id)
                 await visible_application(conn, request.application_id, lock=True)
                 active = await (await conn.execute("SELECT count(*) AS count FROM studio.runs WHERE status IN ('accepted','running')")).fetchone()
@@ -124,19 +124,19 @@ class JobService:
                         raise StudioError(409, "idempotency_conflict", "Idempotency key was used with a different request")
                     return existing
                 await event(conn, run_id, "run.accepted", "accepted")
-            task = asyncio.create_task(self._execute(run_id, plan, request.inputs, request.fixture_id))
+            task = asyncio.create_task(self._execute(run_id, plan, request.inputs, request.fixture_id, revision_id or preview_id))
             self.tasks.add(task)
             task.add_done_callback(self.tasks.discard)
             return inserted
 
-    async def _execute(self, run_id, plan, inputs, fixture_id):
+    async def _execute(self, run_id, plan, inputs, fixture_id, snapshot_id):
         from agent_harness.observability import tracing_disabled
         client = fixture_client(fixture_id)
         bindings = {key: WorkflowModelBinding(self.profiles.simulated[key], client) for key in json.loads(plan.model_bindings_json)}
         runtime = WorkflowRuntime(model_bindings=bindings, tool_registry=self.registry, store=PostgresResultStore(self.db, self.lease, run_id))
         try:
             with tracing_disabled():
-                await runtime.run(plan, inputs, run_id=run_id)
+                await runtime.run(plan, inputs, run_id=run_id, snapshot_id=snapshot_id)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -169,10 +169,12 @@ class JobService:
 
     async def records(self, run_id, kind):
         # kind is chosen by routes, never an arbitrary request SQL fragment.
-        table = {"executions": "node_executions", "model-attempts": "model_attempts", "tool-executions": "tool_executions"}[kind]
+        table = {"executions": "node_executions", "model-attempts": "model_attempts", "tool-executions": "tool_executions",
+                 "candidates": "candidates", "checks": "checks", "reviews": "reviews", "approvals": "approvals"}[kind]
         await self.get(run_id)
         async with self.db.transaction() as conn:
-            return [row["payload"] for row in await (await conn.execute(sql.SQL("SELECT payload FROM studio.{} WHERE run_id=%s ORDER BY started_at").format(sql.Identifier(table)), (run_id,))).fetchall()]
+            order = "started_at" if kind in {"executions", "model-attempts", "tool-executions"} else "created_at"
+            return [row["payload"] for row in await (await conn.execute(sql.SQL("SELECT payload FROM studio.{} WHERE run_id=%s ORDER BY {}").format(sql.Identifier(table), sql.Identifier(order)), (run_id,))).fetchall()]
 
     async def events(self, run_id, after):
         await self.get(run_id)

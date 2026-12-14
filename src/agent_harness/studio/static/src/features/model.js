@@ -32,9 +32,14 @@ export function references(config, catalog) {
       const tool = catalog.tools.find(tool => tool.tool_id === node.tool_id);
       visit(tool.result_schema, {source: 'node', node_id: node.id, path: []}, node.name);
     }
+    if (node.type === 'agent' && node.operation === 'review') visit({type:'object',properties:{verdict:{type:'string'},feedback:{type:'string'}}}, {source:'node',node_id:node.id,path:[]},node.name);
   }
   for (const region of config.workflow.revision_regions) {
-    for (const slot of ['candidate', 'feedback', 'approved_candidate']) result.push({value: JSON.stringify({source: 'revision', region_id: region.id, slot, path: []}), label: `${region.id} → ${slot}（P4）`});
+    const source=config.workflow.nodes.find(node=>node.id===region.candidate_ref.node_id);
+    let schema=config.schemas[source.output_schema_id];
+    for(const key of region.candidate_ref.path)schema=schema.type==='array'?schema.items:schema.properties[key];
+    for (const slot of ['candidate','approved_candidate']) visit(schema,{source:'revision',region_id:region.id,slot,path:[]},`${region.id} → ${slot}`);
+    visit({type:'object',properties:{verdict:{type:'string'},feedback:{type:'string'}}},{source:'revision',region_id:region.id,slot:'feedback',path:[]},`${region.id} → 审核反馈`);
   }
   return result;
 }

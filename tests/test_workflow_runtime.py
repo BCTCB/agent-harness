@@ -168,12 +168,13 @@ class CompilerTests(unittest.TestCase):
         raw["tool_bindings"] = [{"tool_id": "sum_minutes", "version": "1", "enabled": True}]
         self.assert_code(raw, "reference_type_mismatch")
 
-    def test_revision_and_approval_are_explicitly_unsupported(self):
+    def test_declared_revision_compiles_but_approval_cannot_be_bypassed(self):
         app = load_workflow_app((ROOT / "docs/studio/examples/learning.workflow.json").read_text(), catalog=self.registry.catalog)
-        self.assert_code(app.application.config, "unsupported_revision")
+        plan = self.compile(app.application.config, profiles={"default": PROFILE})
+        self.assertEqual(plan.compiler_version, "workflow-1.1")
         raw = config()
         raw["execution"]["require_approval"] = True
-        self.assert_code(raw, "unsupported_approval")
+        self.assert_code(raw, "approval_required")
 
 
 class RuntimeHarness(unittest.IsolatedAsyncioTestCase):

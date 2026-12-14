@@ -56,9 +56,9 @@ def assignable(source, target):
 
 
 def node_references(node):
-    """Yield (relative field path, reference) for executable P1 nodes."""
-    from .specs import ConditionNodeSpec, EndNodeSpec, GenerateNodeSpec, LiteralArgument, ToolNodeSpec
-    if isinstance(node, GenerateNodeSpec):
+    """Yield (relative field path, reference) for executable workflow nodes."""
+    from .specs import ConditionNodeSpec, EndNodeSpec, GenerateNodeSpec, ReviewNodeSpec, LiteralArgument, ToolNodeSpec
+    if isinstance(node, (GenerateNodeSpec, ReviewNodeSpec)):
         yield from ((("inputs", key), ref) for key, ref in node.inputs.items())
     elif isinstance(node, ToolNodeSpec):
         yield from ((("arguments", key), arg) for key, arg in node.arguments.items() if not isinstance(arg, LiteralArgument))
@@ -68,7 +68,7 @@ def node_references(node):
         yield ("result_ref",), node.result_ref
 
 
-def resolve_reference(ref, *, run_id, inputs, executions):
+def resolve_reference(ref, *, run_id, inputs, executions, revision_slots=None):
     if isinstance(ref, InputReference):
         value = inputs
     elif isinstance(ref, NodeReference):
@@ -77,7 +77,10 @@ def resolve_reference(ref, *, run_id, inputs, executions):
             raise WorkflowValidationError([WorkflowIssue(code="unavailable_reference", message="Source execution is unavailable in this run", field_path="")])
         value = execution.output
     else:
-        raise WorkflowValidationError([WorkflowIssue(code="unsupported_revision", message="Revision slots require P4", field_path="")])
+        key = (ref.region_id, ref.slot)
+        if revision_slots is None or key not in revision_slots:
+            raise WorkflowValidationError([WorkflowIssue(code="unavailable_revision_slot", message="Region slot is not available in this phase", field_path="")])
+        value = revision_slots[key]
 
     def select(data, path):
         try:

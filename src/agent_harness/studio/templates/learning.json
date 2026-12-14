@@ -3,7 +3,7 @@
   "kind": "agent-harness-workflow-app",
   "application": {
     "name": "15 分钟学习方案助手",
-    "description": "保留独立审核、有限修订和批准交付的完整目标配置；执行依赖 P4。",
+    "description": "程序检查、独立审核与有限修订。只有当前精确候选获批后才交付；可复现 18→15 的受控路径。",
     "config": {
       "app_schema_version": "1",
       "roles": [

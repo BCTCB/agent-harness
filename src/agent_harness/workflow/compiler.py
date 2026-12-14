@@ -1,4 +1,4 @@
-"""Validate and freeze a configuration-driven acyclic workflow."""
+"""Validate and freeze acyclic graphs with explicit bounded review feedback regions."""
 
 from dataclasses import dataclass
 import hashlib
@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 from .catalog import parse_tool_catalog
 from .errors import WorkflowIssue, WorkflowValidationError, pointer
 from .references import assignable, node_references, reference_schema
+from .regions import REVIEW_SCHEMA, region_issues, slot_schema
 from .schema_types import ObjectSchema
 from .specs import (AppConfigSpec, ConditionNodeSpec, EndNodeSpec, GenerateNodeSpec,
                     InputReference, NodeReference, ReviewNodeSpec, RevisionReference,
@@ -17,6 +18,7 @@ from .specs import (AppConfigSpec, ConditionNodeSpec, EndNodeSpec, GenerateNodeS
 from .validation import parse_config
 
 COMPILER_VERSION = "workflow-1.0"
+REVIEW_COMPILER_VERSION = "workflow-1.1"
 
 
 def canonical_json(value):
@@ -84,26 +86,17 @@ def compile_workflow(config: AppConfigSpec | dict, *, catalog: ToolCatalogSpec,
 
     nodes = {node.id: node for node in config.workflow.nodes}
     indexes = {node.id: i for i, node in enumerate(config.workflow.nodes)}
+    feedbacks = region_issues(config, nodes, add)
+    if issues:
+        raise WorkflowValidationError(issues)
     incoming = {key: [] for key in nodes}
     outgoing = {key: [] for key in nodes}
     for edge in config.workflow.edges:
-        incoming[edge.target].append(edge)
-        outgoing[edge.source].append(edge)
-    # Preserve P0 revision contracts, explicitly reject their execution in this phase.
-    if config.workflow.revision_regions:
-        add("unsupported_revision", ("workflow", "revision_regions"), "Review/revision execution requires P4")
-    if config.execution.require_approval:
-        add("unsupported_approval", ("execution", "require_approval"), "Approved delivery requires P4")
-    for i, node in enumerate(config.workflow.nodes):
-        path = ("workflow", "nodes", i)
-        if isinstance(node, ReviewNodeSpec):
-            add("unsupported_review", path, "Independent review requires P4", node.id)
-        for suffix, ref in node_references(node):
-            if isinstance(ref, RevisionReference):
-                add("unsupported_revision", (*path, *suffix), "Revision slots require P4", node.id)
-    if issues:
-        raise WorkflowValidationError(issues)
-
+        if edge.id not in feedbacks:
+            incoming[edge.target].append(edge)
+            outgoing[edge.source].append(edge)
+    regions = {region.id: region for region in config.workflow.revision_regions}
+    version = REVIEW_COMPILER_VERSION if regions else COMPILER_VERSION
     starts = [node for node in nodes.values() if isinstance(node, StartNodeSpec)]
     if len(starts) != 1 or not isinstance(nodes[config.workflow.entry_node], StartNodeSpec):
         add("invalid_entry", ("workflow", "entry_node"), "Exactly one start node must be the entry")
@@ -111,8 +104,10 @@ def compile_workflow(config: AppConfigSpec | dict, *, catalog: ToolCatalogSpec,
         add("missing_end", ("workflow", "nodes"), "Workflow requires an end node")
     for i, node in enumerate(config.workflow.nodes):
         path = ("workflow", "nodes", i)
-        branches = [edge.branch for edge in outgoing[node.id]]
+        branches = [edge.branch for edge in config.workflow.edges if edge.source == node.id]
         required = [] if isinstance(node, EndNodeSpec) else ["pass", "revise", "reject"] if isinstance(node, ConditionNodeSpec) else ["next"]
+        if any(region.revision_node_id == node.id for region in regions.values()):
+            required = ["feedback"]
         if sorted(branches) != sorted(required):
             add("invalid_branches", path, "Expected exits: " + ", ".join(required), node.id)
         if isinstance(node, StartNodeSpec) and incoming[node.id]:
@@ -163,6 +158,8 @@ def compile_workflow(config: AppConfigSpec | dict, *, catalog: ToolCatalogSpec,
             schemas[key] = config.schemas[node.output_schema_id]
         elif isinstance(node, ToolNodeSpec):
             schemas[key] = tools[(node.tool_id, bindings[node.tool_id].version)].result_schema
+        elif isinstance(node, ReviewNodeSpec):
+            schemas[key] = REVIEW_SCHEMA
         elif isinstance(node, ConditionNodeSpec):
             # Resolved below, after its predecessor's fields are checked.
             schemas[key] = None
@@ -170,15 +167,28 @@ def compile_workflow(config: AppConfigSpec | dict, *, catalog: ToolCatalogSpec,
             schemas[key] = None
         for suffix, ref in node_references(node):
             path = ("workflow", "nodes", indexes[key], *suffix)
-            source = config.workflow.entry_node if isinstance(ref, InputReference) else ref.node_id
-            if source == key or source not in dominators[key]:
-                add("unavailable_reference", path, "Source must precede this node on every path", key)
-                continue
-            if schemas[source] is None:
-                add("invalid_reference", path, "Source node does not expose data", key)
-                continue
+            if isinstance(ref, RevisionReference):
+                region = regions[ref.region_id]
+                allowed = ({region.review_node_id} if ref.slot == "candidate" else set()) | {region.revision_node_id}
+                if ref.slot == "feedback":
+                    allowed = {region.revision_node_id} | {edge.target for edge in config.workflow.edges if edge.source == region.route_node_id and edge.branch == "reject"}
+                if ref.slot == "approved_candidate":
+                    allowed = {n.id for n in nodes.values() if isinstance(n, EndNodeSpec) and n.outcome == "success" and n.delivery_region_id == region.id}
+                if key not in allowed:
+                    add("unavailable_revision_slot", path, "Slot is unavailable at this region phase", key)
+                    continue
+                source_schema = slot_schema(ref, config, nodes)
+            else:
+                source = config.workflow.entry_node if isinstance(ref, InputReference) else ref.node_id
+                if source == key or source not in dominators[key]:
+                    add("unavailable_reference", path, "Source must precede this node on every path", key)
+                    continue
+                if schemas[source] is None:
+                    add("invalid_reference", path, "Source node does not expose data", key)
+                    continue
+                source_schema = schemas[source]
             try:
-                actual = reference_schema(ref, schemas[source])
+                actual = reference_schema(ref, source_schema)
             except ValueError as exc:
                 add("unavailable_reference", path, str(exc), key)
                 continue
@@ -193,13 +203,26 @@ def compile_workflow(config: AppConfigSpec | dict, *, catalog: ToolCatalogSpec,
                     schemas[key] = ObjectSchema.model_validate({"type": "object", "properties": {
                         "value": actual.model_dump(), "branch": {"type": "string", "enum": ["pass", "revise", "reject"]}},
                         "required": ["value", "branch"]})
-        if isinstance(node, GenerateNodeSpec):
+        if isinstance(node, (GenerateNodeSpec, ReviewNodeSpec)):
             role = next(role for role in config.roles if role.id == node.role_id)
             if role.model_profile not in model_profiles:
                 add("unknown_model_profile", ("workflow", "nodes", indexes[key], "role_id"), "Model profile is not bound by host", key)
+    for i, region in enumerate(config.workflow.revision_regions):
+        for j, check in enumerate(region.checks):
+            path = ("workflow", "revision_regions", i, "checks", j, "limit_ref")
+            ref = check.limit_ref
+            source = config.workflow.entry_node if isinstance(ref, InputReference) else ref.node_id if isinstance(ref, NodeReference) else None
+            if source is None or source not in dominators[region.candidate_ref.node_id] - {region.candidate_ref.node_id}:
+                add("invalid_check_source", path, "Check limit must precede the original candidate")
+                continue
+            try:
+                if reference_schema(ref, schemas[source]).type != "integer":
+                    raise ValueError("sum_lte limit must be an integer")
+            except ValueError as exc:
+                add("invalid_check_source", path, str(exc))
     if issues:
         raise WorkflowValidationError(issues)
-    used_profiles = {role.model_profile for role in config.roles if any(isinstance(n, GenerateNodeSpec) and n.role_id == role.id for n in nodes.values())}
+    used_profiles = {role.model_profile for role in config.roles if any(isinstance(n, (GenerateNodeSpec, ReviewNodeSpec)) and n.role_id == role.id for n in nodes.values())}
     descriptions = {key: model_profiles[key].description() for key in sorted(used_profiles)}
     selected_catalog = ToolCatalogSpec(catalog_schema_version=catalog.catalog_schema_version,
                                       tools=[tools[(b.tool_id, b.version)] for b in sorted(config.tool_bindings, key=lambda b: b.tool_id)])
@@ -213,8 +236,8 @@ def compile_workflow(config: AppConfigSpec | dict, *, catalog: ToolCatalogSpec,
     semantic["workflow"]["edges"].sort(key=lambda item: item["id"])
     catalog_json = canonical_json(selected_catalog.model_dump(mode="json"))
     digest = hashlib.sha256(canonical_json({"config": semantic, "tools": json.loads(catalog_json),
-                                           "models": descriptions, "compiler_version": COMPILER_VERSION}).encode()).hexdigest()
-    return CompiledWorkflow(compiler_version=COMPILER_VERSION, semantic_hash=digest,
+                                           "models": descriptions, "compiler_version": version}).encode()).hexdigest()
+    return CompiledWorkflow(compiler_version=version, semantic_hash=digest,
                             config_json=canonical_json(config.model_dump(mode="json")), catalog_json=catalog_json,
                             model_bindings_json=canonical_json(descriptions),
                             node_schemas_json=canonical_json({key: schema.model_dump() for key, schema in schemas.items() if schema is not None}),

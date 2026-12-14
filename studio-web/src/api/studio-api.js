@@ -57,4 +57,8 @@ export class StudioAPI {
   attempts(id) { return this.request(`/runs/${id}/model-attempts`); }
   tools(id) { return this.request(`/runs/${id}/tool-executions`); }
   snapshot(id) { return this.request(`/runs/${id}/snapshot`); }
+  candidates(id) { return this.request(`/runs/${id}/candidates`); }
+  checks(id) { return this.request(`/runs/${id}/checks`); }
+  reviews(id) { return this.request(`/runs/${id}/reviews`); }
+  approvals(id) { return this.request(`/runs/${id}/approvals`); }
 }
